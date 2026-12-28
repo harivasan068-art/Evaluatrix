@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Evaluatrix Metropolis — 6-District Placement Quest</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+</head>
+<body>
+  <p id="profile-warning" hidden role="alert">Local profiles are unavailable or damaged. Progress in this session cannot be saved.</p>
+  <a class="back-hub-link" href="index.html#games">Back to Evaluatrix learning hub</a>
+  <div id="app-shell" class="app-shell">
+
+    <!-- ==================== PAGE 1: GOOGLE / GMAIL SIGN-IN GATE ==================== -->
+    <section id="page-auth" class="screen active" aria-labelledby="auth-title">
+      <div class="auth-card tactile-card">
+        <div class="auth-hero">
+          <a class="quest-brand" href="index.html#home" aria-label="Evaluatrix learning hub">
+            <svg class="quest-brand-mark" viewBox="0 0 38 38" aria-hidden="true"><defs><linearGradient id="quest-logo-face" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3b7ef0"/><stop offset="55%" stop-color="#2864d8"/><stop offset="100%" stop-color="#19459e"/></linearGradient><linearGradient id="quest-logo-bevel" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#9bd2ff"/><stop offset="100%" stop-color="#4e97ee"/></linearGradient></defs><path fill="#0a1c3b" d="M5 7h30l-6 7H13v3.5h14l-6 6h-8v3.5h15l6 7H5Z"/><path fill="url(#quest-logo-face)" d="M2 3h31l-6 7H10v4h15l-6 6h-9v4h16l6 7H2Z"/><path fill="url(#quest-logo-bevel)" d="M2 3l8 7v14l-8 7Z"/><path d="M3 4h28.5M10 14.5h14M10 24.5h15" stroke="#dff1ff" stroke-opacity=".78" stroke-width="1" stroke-linecap="round"/></svg>
+            <span>Evaluatrix</span>
+          </a>
+          <div class="mascot-badge" aria-hidden="true">
+            <svg viewBox="0 0 80 80" class="mascot-svg">
+              <defs>
+                <linearGradient id="metroCore" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#4F46E5" />
+                  <stop offset="100%" stop-color="#3730A3" />
+                </linearGradient>
+              </defs>
+              <polygon points="40,7 69,23 69,57 40,73 11,57 11,23" fill="url(#metroCore)" stroke="#312E81" stroke-width="3" />
+              <circle cx="40" cy="40" r="19" fill="#EEF2FF" />
+              <circle cx="33" cy="37" r="4" fill="#1E1B4B" />
+              <circle cx="47" cy="37" r="4" fill="#1E1B4B" />
+              <circle cx="34.2" cy="35.6" r="1.4" fill="#FFFFFF" />
+              <circle cx="48.2" cy="35.6" r="1.4" fill="#FFFFFF" />
+              <path d="M33 47 Q40 53 47 47" fill="none" stroke="#E11D48" stroke-width="3.2" stroke-linecap="round" />
+              <polygon points="40,2 44,12 36,12" fill="#F59E0B" />
+            </svg>
+          </div>
+          <div>
+            <span class="pill-tag pill-indigo">EVALUATRIX METROPOLIS</span>
+            <h1 id="auth-title" class="auth-title">Timed quest</h1>
+            <p class="auth-subtitle">
+              Play as a guest or open an existing local profile. Anyone using this browser can access saved profiles.
+            </p>
+          </div>
+        </div>
+
+        <button type="button" id="guest" class="btn-3d btn-indigo btn-block">Play as guest</button><div class="auth-divider">Local profile</div><form id="auth-form" class="auth-form" autocomplete="off">
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="auth-name">Nickname <span class="req">*</span></label>
+              <input type="text" id="auth-name" placeholder="e.g., Harivasan K" maxlength="60" required />
+            </div>
+            <div class="form-field">
+              <label for="auth-roll">Group nickname <span class="req">*</span></label>
+              <input type="text" id="auth-roll" placeholder="e.g., CS-2026-042" maxlength="32" required />
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="auth-gmail">Local profile key (Gmail format) <span class="req">*</span></label>
+            <input type="email" id="auth-gmail" placeholder="yourname@gmail.com" maxlength="100" required />
+          </div>
+
+          <p id="auth-status-note" class="auth-status-note">
+            Use a fictional address. No email verification or account security is provided.
+          </p>
+          <p id="auth-error" class="form-error" role="alert" aria-live="polite"></p>
+
+          <button type="submit" id="auth-submit-btn" class="btn-3d btn-indigo btn-block">
+            ENTER EVALUATRIX METROPOLIS
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 2: STUDENT HOME DASHBOARD ==================== -->
+    <section id="page-dashboard" class="screen" aria-hidden="true">
+      <header class="top-hud">
+        <div class="hud-group">
+          <span class="brand-mini">Evaluatrix Metropolis</span>
+          <span class="hud-chip chip-indigo" id="dash-header-rank">Cadet Explorer</span>
+        </div>
+
+        <div class="hud-group">
+          <div class="hud-chip chip-gold" title="Total XP Earned">
+            <span class="hud-stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m13 2-9 12h7l-1 8 10-12h-7z"/></svg></span>
+            <span><strong id="dash-header-xp">0</strong> XP</span>
+          </div>
+          <div class="hud-chip chip-crimson" title="Current Answer Streak">
+            <span class="hud-stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22c4.4 0 7-3 7-7 0-3-1.6-5-4-7 .2 2-.5 3.1-1.5 4C13 7.5 10.3 4.5 8 2c.3 4-1 6-3 8.4C3.6 12.2 3 13.5 3 15c0 4 3.4 7 9 7Z"/><path d="M12 19c1.7 0 2.8-1.2 2.8-2.7 0-1.2-.6-2-1.7-3.1-.1 1-.6 1.5-1.2 1.8-.3-1.3-1.1-2.1-1.9-2.8.1 1.4-.4 2.1-1 2.9-.5.6-.7 1.1-.7 1.6 0 1.3 1.2 2.3 3.7 2.3Z" class="icon-highlight"/></svg></span>
+            <span><strong id="dash-header-streak">0</strong> Streak</span>
+          </div>
+          <button type="button" id="open-solutions-btn" class="btn-3d btn-teal btn-sm">
+            Study Solutions
+          </button>
+          <button type="button" id="sign-out-btn" class="btn-3d btn-white btn-sm">
+            Sign Out
+          </button>
+        </div>
+      </header>
+
+      <main class="dashboard-main">
+        <!-- Spotlight Hero Command Banner -->
+        <section class="dash-hero-banner tactile-card" aria-label="Student Welcome & Expedition Launch">
+          <div class="dash-hero-left">
+            <div class="dash-hero-pills">
+              <span class="pill-tag pill-gold"><svg class="pill-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 21V9l9-6 9 6v12H3Zm5 0v-7h8v7M7 9h.1M12 9h.1M17 9h.1"/></svg> 6-DISTRICT PLACEMENT EXPEDITION</span>
+              <span class="pill-tag pill-teal" id="dash-hero-shield-pill"><svg class="pill-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 20 5v6c0 5-3.4 8.5-8 11-4.6-2.5-8-6-8-11V5l8-3Z"/><path d="m8 12 2.5 2.5L16 9"/></svg> Focus Shield Active</span>
+            </div>
+            <h1 id="dash-hero-greeting">Welcome to Evaluatrix Metropolis!</h1>
+            <p id="dash-next-district-note">
+              Start at <strong>District 1: Commerce Square</strong> — master 3 Speed-Tricks, crack the Golden Cipher Gate, and conquer the 10-question Quiz Arena!
+            </p>
+            <div class="dash-rank-meter">
+              <div class="dash-rank-meter-head">
+                <span>Rank Progress</span>
+                <strong id="dash-rank-progress-text">0 / 150 XP to Plaza Navigator</strong>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill fill-gold" id="dash-rank-progress-fill" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="dash-hero-actions">
+            <button type="button" id="enter-city-btn" class="btn-3d btn-gold">
+              <svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15m6-12v15M5.5 8.5h.1m0 4h.1m11.8-3h.1"/></svg> Open Metropolis City Map &rarr;
+            </button>
+            <button type="button" id="dash-quick-dojo-btn" class="btn-3d btn-white btn-sm">
+              <svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m13 2-9 12h7l-1 8 10-12h-7z"/></svg> <span id="dash-quick-dojo-label">Jump to Active District Dojo</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Bento Analytics Grid -->
+        <div class="dash-top-grid">
+          <article class="profile-card tactile-card">
+            <div>
+              <div class="profile-head">
+                <div class="avatar-circle" id="profile-avatar">H</div>
+                <div class="profile-identity">
+                  <span class="pill-tag pill-indigo" id="profile-rank-pill">Apprentice Explorer</span>
+                  <h2 id="profile-name">Student Name</h2>
+                  <p id="profile-gmail">student@gmail.com</p>
+                  <p class="profile-roll">Roll / Dept: <strong id="profile-roll">&mdash;</strong></p>
+                </div>
+              </div>
+
+              <div class="dash-badges-section">
+                <div class="dash-badges-title">Metropolis District Badges</div>
+                <div id="dash-badges-row" class="dash-badges-row"></div>
+              </div>
+            </div>
+
+            <div class="profile-badges-row">
+              <div class="shield-badge">
+                <span class="shield-dot"></span>
+                <span>Focus Shield: <strong id="focus-shield-status">Active &bull; 3/3 Hearts</strong></span>
+              </div>
+            </div>
+          </article>
+
+          <div class="stats-panel">
+            <div class="live-stats-grid live-stats-5">
+              <div class="stat-tile tile-gold">
+                <span class="stat-tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m13 2-9 12h7l-1 8 10-12h-7z"/></svg></span>
+                <span class="stat-tile-val" id="stat-total-xp">0</span>
+                <span class="stat-tile-lbl">Total XP</span>
+              </div>
+              <div class="stat-tile tile-teal">
+                <span class="stat-tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/><path d="m14 10 7-7"/></svg></span>
+                <span class="stat-tile-val" id="stat-accuracy">0%</span>
+                <span class="stat-tile-lbl">Accuracy</span>
+              </div>
+              <div class="stat-tile tile-indigo">
+                <span class="stat-tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21V9l9-6 9 6v12H3Zm5 0v-7h8v7M7 9h.1M12 9h.1M17 9h.1"/></svg></span>
+                <span class="stat-tile-val" id="stat-districts">0 / 6</span>
+                <span class="stat-tile-lbl">Districts Cleared</span>
+              </div>
+              <div class="stat-tile tile-gold">
+                <span class="stat-tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="5"/><path d="m12 12 9 9m-4-4 2-2m-5-1 2-2"/></svg></span>
+                <span class="stat-tile-val" id="stat-ciphers">0 / 18</span>
+                <span class="stat-tile-lbl">Cipher Seals</span>
+              </div>
+              <div class="stat-tile tile-crimson">
+                <span class="stat-tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22c4.4 0 7-3 7-7 0-3-1.6-5-4-7 .2 2-.5 3.1-1.5 4C13 7.5 10.3 4.5 8 2c.3 4-1 6-3 8.4C3.6 12.2 3 13.5 3 15c0 4 3.4 7 9 7Z"/><path d="M12 19c1.7 0 2.8-1.2 2.8-2.7 0-1.2-.6-2-1.7-3.1-.1 1-.6 1.5-1.2 1.8-.3-1.3-1.1-2.1-1.9-2.8.1 1.4-.4 2.1-1 2.9-.5.6-.7 1.1-.7 1.6 0 1.3 1.2 2.3 3.7 2.3Z" class="icon-highlight"/></svg></span>
+                <span class="stat-tile-val" id="stat-streak">0</span>
+                <span class="stat-tile-lbl">Streak</span>
+              </div>
+            </div>
+
+            <section class="mastery-card tactile-card" aria-label="Topic Mastery">
+              <div class="mastery-header">
+                <h3>Topic Mastery</h3>
+                <span class="mastery-sub">Live accuracy across Quantitative, Logical/Verbal &amp; Python</span>
+              </div>
+              <div class="mastery-bars" id="topic-mastery-bars"></div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </section>
+
+    <!-- ==================== PAGE 3: INTERACTIVE 6-DISTRICT CITY MIND-MAP ==================== -->
+    <section id="page-city" class="screen" aria-hidden="true">
+      <header class="top-hud">
+        <div class="hud-group">
+          <button type="button" id="city-to-dash-btn" class="btn-3d btn-white btn-sm">
+            &larr; Dashboard
+          </button>
+          <span class="brand-mini">Metropolis City Mind-Map</span>
+        </div>
+        <div class="hud-group">
+          <span class="hud-chip chip-gold"><svg class="quest-ui-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="8" cy="8" r="5"/><path d="m12 12 9 9m-4-4 2-2m-5-1 2-2"/></svg> <strong id="city-cipher-chip">0 / 18</strong> Ciphers</span>
+          <span class="hud-chip chip-indigo"><svg class="quest-ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 21V9l9-6 9 6v12H3Zm5 0v-7h8v7M7 9h.1M12 9h.1M17 9h.1"/></svg> <strong id="city-cleared-chip">0 / 6</strong> Cleared</span>
+        </div>
+      </header>
+
+      <main class="city-wrap">
+        <div class="city-banner tactile-card">
+          <div>
+            <span class="pill-tag pill-indigo">INTERACTIVE CITY BLUEPRINT</span>
+            <h2>Choose an Unlocked District</h2>
+            <p>Each district requires completing its 3 mandatory Speed-Trick lessons and cracking the Golden Cipher Gate before entering the Quiz Arena.</p>
+          </div>
+          <div class="city-legend">
+            <span class="legend-dot dot-unlocked">Unlocked</span>
+            <span class="legend-dot dot-cleared">Cleared</span>
+            <span class="legend-dot dot-locked">Locked</span>
+          </div>
+        </div>
+
+        <div class="city-map-shell tactile-card">
+          <svg id="city-map-svg" viewBox="0 0 920 500" class="city-map-svg" role="img" aria-label="6-District AI Technology Metropolis City Map">
+            <!-- Rendered dynamically -->
+          </svg>
+        </div>
+
+        <div id="city-cards-grid" class="city-cards-grid">
+          <!-- Interactive accessible district cards -->
+        </div>
+      </main>
+    </section>
+
+    <!-- ==================== PAGE 4: MANDATORY DISTRICT BASICS & SPEED-TRICKS DOJO ==================== -->
+    <section id="page-dojo" class="screen" aria-hidden="true">
+      <header class="top-hud">
+        <div class="hud-group">
+          <button type="button" id="dojo-to-city-btn" class="btn-3d btn-white btn-sm">
+            &larr; City Map
+          </button>
+          <span class="brand-mini" id="dojo-header-title">District Dojo</span>
+        </div>
+        <div class="hud-group">
+          <span class="hud-chip chip-gold"><svg class="quest-ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m13 2-9 12h7l-1 8 10-12h-7z"/></svg> <strong id="dojo-xp-chip">0</strong> XP</span>
+          <span class="hud-chip chip-indigo" id="dojo-progress-chip">0 / 3 Tricks Done</span>
+        </div>
+      </header>
+
+      <main class="dojo-page-wrap">
+        <!-- District Mission + Golden Cipher Inventory Tray -->
+        <section class="dojo-mission-card tactile-card">
+          <div>
+            <span class="pill-tag pill-crimson" id="dojo-district-badge">DISTRICT 1 • LEARN FIRST</span>
+            <h1 id="dojo-district-name">Commerce Square</h1>
+            <p id="dojo-district-sub">Read these 3 easy tricks and pass each 30-second quick quiz to collect your key letters.</p>
+          </div>
+
+          <div class="cipher-tray-box">
+            <div class="cipher-tray-label">Collected Key Letters (<span id="dojo-seal-count">0 / 3</span>)</div>
+            <div id="dojo-inventory-tray" class="cipher-tray-slots"></div>
+          </div>
+        </section>
+
+        <!-- Visual Cheat-Sheet Strip -->
+        <section class="dojo-cheatsheet-grid">
+          <article class="tactile-card cheat-card">
+            <div class="cheat-head">
+              <span class="pill-tag pill-teal">QUICK TABLE #1</span>
+              <h3>Fractions to % Table</h3>
+            </div>
+            <div id="cheat-fractions-row" class="cheat-fractions-row"></div>
+          </article>
+
+          <article class="tactile-card cheat-card">
+            <div class="cheat-head">
+              <span class="pill-tag pill-crimson">QUICK TABLE #2</span>
+              <h3>E-J-O-T-Y Letter Numbers</h3>
+            </div>
+            <div id="cheat-ejoty-row" class="cheat-ejoty-row"></div>
+            <p class="cheat-note">Use E=5, J=10, O=15, T=20, Y=25 to find any letter's number fast (A=1 ... Z=26)!</p>
+          </article>
+        </section>
+
+        <!-- 3 District Speed-Trick Power-Up Cards -->
+        <div id="dojo-tricks-grid" class="dojo-tricks-grid"></div>
+
+        <!-- Gate CTA -->
+        <div class="dojo-footer-bar tactile-card">
+          <div>
+            <strong id="dojo-gate-status-title">Quiz Gate Locked</strong>
+            <p id="dojo-gate-status-sub">Finish all 3 quick quizzes above to collect your key letters.</p>
+          </div>
+          <button type="button" id="dojo-to-cipher-btn" class="btn-3d btn-indigo" disabled>
+            <svg class="quest-ui-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></svg> Open Word Puzzle &rarr;
+          </button>
+        </div>
+      </main>
+    </section>
+
+    <!-- ==================== PAGE 5: CIPHER LETTER PUZZLE GATE ==================== -->
+    <section id="page-cipher" class="screen" aria-hidden="true">
+      <header class="top-hud">
+        <div class="hud-group">
+          <button type="button" id="cipher-to-dojo-btn" class="btn-3d btn-white btn-sm">
+            &larr; Back to Learning
+          </button>
+          <span class="brand-mini">Secret Word Lock</span>
+        </div>
+        <div class="hud-group">
+          <span class="hud-chip chip-indigo" id="cipher-district-chip">District 1</span>
+        </div>
+      </header>
+
+      <main class="cipher-gate-wrap">
+        <section class="cipher-gate-card tactile-card">
+          <span class="pill-tag pill-gold">UNLOCK THE TEST</span>
+          <h1 id="cipher-title">Spell the Secret Word</h1>
+          <p class="cipher-clue" id="cipher-riddle"></p>
+
+          <div class="cipher-slots-row" id="cipher-slots" aria-label="Decoded keyword slots"></div>
+
+          <p class="cipher-instruction">Tap your collected letters below in the right order to spell the 5-letter word:</p>
+
+          <div class="cipher-tiles-tray" id="cipher-tiles" aria-label="Scrambled Key Letters"></div>
+
+          <p id="cipher-feedback" class="cipher-feedback" role="status" aria-live="polite"></p>
+
+          <div class="cipher-actions">
+            <button type="button" id="cipher-clear-btn" class="btn-3d btn-white btn-sm">Clear</button>
+            <button type="button" id="cipher-shuffle-btn" class="btn-3d btn-white btn-sm">Mix Letters</button>
+            <button type="button" id="cipher-unlock-btn" class="btn-3d btn-indigo" disabled>
+              <svg class="quest-ui-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 7.7-1.5m-3.7 9.5v2"/></svg> Unlock &amp; Start 10-Question Test &rarr;
+            </button>
+          </div>
+        </section>
+      </main>
+    </section>
+
+    <!-- ==================== PAGE 6: LOCKED-DOWN DISTRICT QUIZ ARENA ==================== -->
+    <section id="page-quiz" class="screen" aria-hidden="true">
+      <header class="arena-header">
+        <button type="button" id="back-to-city-btn" class="btn-3d btn-white btn-sm">
+          &larr; City Map
+        </button>
+
+        <div class="arena-progress-wrap">
+          <div class="arena-progress-meta">
+            <span id="arena-stage-label">District 1: Commerce Square</span>
+            <span id="arena-correct-label">0 / 10 Correct</span>
+          </div>
+          <div class="progress-track progress-track-lg">
+            <div class="progress-fill" id="arena-progress-fill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="hud-group">
+          <div class="hud-chip chip-indigo" title="District Timer">
+            <span class="hud-stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+            <strong id="arena-timer-val" class="mono-val">10:00</strong>
+          </div>
+          <div class="hud-chip chip-crimson" title="Streak Multiplier">
+            <span class="hud-stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22c4.4 0 7-3 7-7-0-3-1.6-5-4-7 .2 2-.5 3.1-1.5 4C13 7.5 10.3 4.5 8 2c.3 4-1 6-3 8.4C3.6 12.2 3 13.5 3 15c0 4 3.4 7 9 7Z"/></svg></span>
+            <strong id="arena-streak-val">0 (1.0x)</strong>
+          </div>
+          <div class="hud-chip chip-gold" title="District XP">
+            <span class="hud-stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m13 2-9 12h7l-1 8 10-12h-7z"/></svg></span>
+            <strong id="arena-xp-val">+0</strong>
+          </div>
+          <div class="hud-chip chip-hearts" title="Focus Hearts (3 per district)">
+            <span class="hearts-row" id="arena-hearts-icons"></span>
+          </div>
+        </div>
+      </header>
+
+      <main class="arena-main">
+        <div class="arena-card tactile-card">
+          <div class="arena-q-meta">
+            <span class="pill-tag pill-indigo" id="arena-q-badge">Question 1 of 60</span>
+            <span class="pill-tag pill-gold" id="arena-cat-badge">Quantitative Aptitude</span>
+            <button type="button" id="trick-hint-btn" class="btn-3d btn-gold btn-sm trick-scroll-btn">
+              <svg class="quest-ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 7h6m-6 4h6m-6 4h4"/></svg> Trick Scroll Hint
+            </button>
+            <span class="stage-step-pill" id="arena-stage-step">Step 1 / 10</span>
+          </div>
+
+          <div id="trick-hint-box" class="trick-hint-box hidden" role="note">
+            <div class="trick-hint-title"><svg class="quest-ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 18h6m-5 4h4m-2-20a7 7 0 0 0-4 12c1 1 1 2 1 4h6c0-2 0-3 1-4a7 7 0 0 0-4-12z"/></svg> Shortcut Hint (No Spoilers)</div>
+            <p id="trick-hint-text"></p>
+          </div>
+
+          <div class="canvas-frame" id="canvas-wrapper">
+            <canvas id="question-canvas" aria-label="Protected question canvas"></canvas>
+          </div>
+
+          <div class="options-stack" id="options-container" role="radiogroup" aria-label="Answer choices"></div>
+
+          <div class="arena-action-bar">
+            <div class="stage-dots" id="stage-dots" aria-label="District question indicators"></div>
+            <button type="button" id="check-answer-btn" class="btn-3d btn-indigo" disabled>
+              CHECK ANSWER
+            </button>
+          </div>
+        </div>
+
+        <!-- "Why It Works" Explanation Drawer/Panel -->
+        <aside id="feedback-panel" class="feedback-panel tactile-card is-idle" role="status" aria-live="polite">
+          <div id="feedback-idle" class="feedback-idle">
+            <div class="feedback-idle-icon" aria-hidden="true"><svg class="quest-ui-icon" viewBox="0 0 24 24"><path d="M9 18h6m-5 4h4m-2-20a7 7 0 0 0-4 12c1 1 1 2 1 4h6c0-2 0-3 1-4a7 7 0 0 0-4-12z"/></svg></div>
+            <h3>Why It Works</h3>
+            <p id="feedback-idle-text">
+              Select an option and click <strong>CHECK ANSWER</strong> to earn XP and reveal the step-by-step explanation.
+            </p>
+          </div>
+
+          <div id="feedback-result" class="feedback-result hidden">
+            <div class="feedback-head">
+              <div class="feedback-icon" id="feedback-icon" aria-hidden="true"><svg class="quest-ui-icon" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg></div>
+              <div>
+                <h3 id="feedback-title">Correct!</h3>
+                <p id="feedback-subtitle" class="feedback-subtitle"></p>
+              </div>
+            </div>
+
+            <div class="feedback-xp-banner" id="feedback-xp-banner">+25 XP</div>
+
+            <div class="feedback-method-box">
+              <div class="feedback-method-label">Why It Works</div>
+              <ol id="feedback-steps" class="feedback-steps"></ol>
+            </div>
+
+            <button type="button" id="feedback-continue-btn" class="btn-3d btn-teal btn-block">
+              CONTINUE &rarr;
+            </button>
+          </div>
+        </aside>
+      </main>
+    </section>
+
+    <!-- ==================== PAGE 7: DISTRICT VICTORY & HIGHWAY UNLOCK SCREEN ==================== -->
+    <section id="page-victory" class="screen" aria-hidden="true">
+      <header class="top-hud">
+        <div class="hud-group">
+          <button type="button" id="victory-to-dash-btn" class="btn-3d btn-white btn-sm">
+            &larr; Dashboard
+          </button>
+          <span class="brand-mini">District Report &amp; Highway Unlock</span>
+        </div>
+        <div class="hud-group">
+          <button type="button" id="victory-to-city-btn" class="btn-3d btn-indigo btn-sm">
+            City Map
+          </button>
+        </div>
+      </header>
+
+      <main class="victory-wrap">
+        <section class="victory-card tactile-card">
+          <div class="stage-done-stars" id="victory-stars"></div>
+          <span class="pill-tag pill-teal" id="victory-status-pill">HIGHWAY UNLOCKED</span>
+          <h1 id="victory-title">District Cleared!</h1>
+          <p id="victory-summary"></p>
+
+          <div class="victory-metrics-grid" id="victory-metrics"></div>
+
+          <div class="victory-highway-box">
+            <div class="victory-highway-title" id="victory-highway-label">Connecting Highway Status</div>
+            <svg id="victory-highway-svg" viewBox="0 0 600 120" class="victory-highway-svg" aria-hidden="true"></svg>
+          </div>
+
+          <div class="victory-actions">
+            <button type="button" id="victory-review-btn" class="btn-3d btn-white">Review Solutions</button>
+            <button type="button" id="victory-retry-btn" class="btn-3d btn-indigo">Retry District</button>
+            <button type="button" id="victory-next-btn" class="btn-3d btn-teal">Enter Next District &rarr;</button>
+          </div>
+        </section>
+      </main>
+    </section>
+
+    <!-- ==================== SOLUTIONS ARCHIVE (REVIEW) ==================== -->
+    <section id="page-solutions" class="screen" aria-hidden="true">
+      <header class="top-hud">
+        <div class="hud-group">
+          <button type="button" id="solutions-back-btn" class="btn-3d btn-white btn-sm">
+            &larr; Dashboard
+          </button>
+          <span class="brand-mini">Metropolis Solutions Archive</span>
+        </div>
+        <div class="hud-group">
+          <span class="hud-chip chip-indigo" id="sol-student-chip">Student</span>
+        </div>
+      </header>
+
+      <div class="result-wrap">
+        <div class="solutions-toolbar tactile-card sol-toolbar-card">
+          <div>
+            <h2>Step-by-Step Solutions (Unlocked Districts)</h2>
+            <p id="sol-summary-sub">Review your answers and the solving method for every unlocked district question.</p>
+          </div>
+          <div class="filter-pills" role="tablist" aria-label="Answer Status Filter">
+            <button type="button" class="filter-pill active" data-filter="all">All</button>
+            <button type="button" class="filter-pill" data-filter="incorrect">Incorrect</button>
+            <button type="button" class="filter-pill" data-filter="correct">Correct</button>
+            <button type="button" class="filter-pill" data-filter="unanswered">Unanswered</button>
+          </div>
+        </div>
+
+        <div id="solutions-list" class="solutions-list"></div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ==================== DOJO MICRO-DRILL MODAL ==================== -->
+  <div id="drill-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="drill-title">
+    <div class="modal-card tactile-card drill-modal-card">
+      <div class="drill-modal-head">
+        <span class="pill-tag pill-indigo" id="drill-cat-badge">QUANTITATIVE</span>
+        <span class="hud-chip chip-crimson"><svg class="quest-ui-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> <strong id="drill-timer-text">30s</strong></span>
+      </div>
+      <div class="progress-track drill-timer-track">
+        <div class="progress-fill fill-crimson" id="drill-timer-fill" style="width: 100%"></div>
+      </div>
+
+      <h2 id="drill-title">Micro-Drill</h2>
+      <p class="drill-formula-pill" id="drill-formula-pill"></p>
+      <p class="drill-prompt" id="drill-prompt"></p>
+
+      <div id="drill-options" class="options-stack"></div>
+      <div id="drill-feedback" class="learn-pq-feedback hidden"></div>
+
+      <div class="modal-actions" style="margin-top: 14px;">
+        <button type="button" id="drill-close-btn" class="btn-3d btn-white btn-sm">Back to Dojo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TAB-SWITCH FOCUS SHIELD OVERLAY ==================== -->
+  <div id="security-overlay" class="modal-backdrop security-overlay hidden" role="alertdialog" aria-modal="true" aria-labelledby="security-title">
+    <div class="modal-card tactile-card security-card">
+      <div class="heart-lost-badge" aria-hidden="true"><svg class="quest-ui-icon" viewBox="0 0 24 24"><path d="m20 5-7 7m-3-3 4 4m-9 6 6-6"/><path d="M12 22c4-3 7-6 7-10a4 4 0 0 0-7-2 4 4 0 0 0-7 2c0 4 3 7 7 10Z"/></svg></div>
+      <h2 id="security-title">Focus Shield Triggered!</h2>
+      <p id="security-message">You switched tabs, minimized the window, or lost focus.</p>
+      <div class="hearts-status-box">
+        <div class="hearts-row hearts-row-lg" id="overlay-hearts-icons"></div>
+        <p class="hearts-caption">
+          <strong id="overlay-hearts-text">2 of 3 Focus Hearts remaining</strong>
+          <span>Losing all 3 Focus Hearts will fail this district attempt.</span>
+        </p>
+      </div>
+      <button type="button" id="resume-quiz-btn" class="btn-3d btn-indigo btn-block">
+        RETURN TO DISTRICT ARENA
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== NON-INTRUSIVE SECURITY TOAST ==================== -->
+  <div id="security-toast" class="security-toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="questions.js"></script>
+  <script src="metropolis-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "evaluatrix-learning-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Evaluatrix learning application",
+  "scripts": {
+    "build:auth": "esbuild supabase-runtime-entry.js --bundle --format=iife --target=es2020 --minify --outfile=supabase-runtime.js",
+    "check": "node --check study.js && node --check accounts.js && node --check storage.js && node --check analytics.js && node --check startup.js",
+    "test": "node accounts.test.cjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.121.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

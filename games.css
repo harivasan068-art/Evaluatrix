@@ -1,0 +1,32 @@
+#arcade {color:var(--ink);line-height:1.55;overflow-wrap:anywhere}
+#arcade .arc-tools {display:flex;gap:16px;flex-wrap:wrap;align-items:end;padding-bottom:20px;border-bottom:1px solid var(--line)}
+#arcade .arc-tools span {padding-block:10px;color:var(--muted)}
+#arcade .arc-tools label {font-size:14px;margin:0;max-width:100%}
+#arcade .arc-level,#arcade button {font:inherit;cursor:pointer;min-height:44px;background:var(--paper);color:var(--ink);padding:10px 16px;border:1px solid var(--line);border-radius:6px;box-shadow:0 2px 0 var(--card-lip,#d5dfed),0 4px 10px #172b4d0a;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+#arcade .arc-level {display:block;margin:4px 0 0;max-width:100%;font-size:16px}
+#arcade button:enabled:hover {border-color:var(--blue);box-shadow:0 3px 0 var(--tile-lip,#bdcde3),0 7px 14px #172b4d12;transform:translateY(-1px)}
+#arcade button:enabled:active {transform:translateY(1px);box-shadow:0 0 0 var(--tile-lip,#bdcde3)}
+#arcade button:disabled {cursor:default;color:var(--muted);box-shadow:none}
+#arcade [data-arc=start],#arcade [data-arc=next],#arcade [data-arc=check]:enabled {background:#2259bd;color:white;border-color:transparent;box-shadow:0 3px 0 #153e88,0 7px 14px #16417c22}
+@media(hover:none),(prefers-reduced-motion:reduce) {#arcade button:enabled:hover,#arcade button:enabled:active {transform:none} #arcade .arc-level,#arcade button {transition:none!important}}
+#arcade .arc-meta {font-size:14px;padding-top:18px;color:var(--muted)}
+#arcade .arc-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0}
+#arcade .arc-grid.code {grid-template-columns:minmax(0,1fr)}
+#arcade .code button {font-family:monospace;text-align:left;white-space:pre-wrap}
+#arcade .memory button {min-height:70px;padding:8px}
+#arcade .arc-grid .solved {background:#dcf5eb;color:#115338}
+#arcade .open,#arcade [role=status],#arcade pre {background:var(--bg);color:var(--ink);padding:14px;white-space:pre-wrap;border-radius:6px;margin:16px 0}
+#arcade .memory button.open {margin:0;color:var(--ink);border-color:var(--blue)}
+#arcade summary {cursor:pointer;min-height:44px;padding-block:10px}
+#arcade .arc-bars {display:flex;gap:5px;align-items:end;margin:16px 0}
+#arcade .arc-bars span {background:#dce2ee;color:#172b4d;text-align:center;flex:1}
+#arcade .arc-bars span.active {background:#235fc2;color:white;font-weight:700}
+#arcade .arc-height-1 {height:2em}
+#arcade .arc-height-2 {height:3em}
+#arcade .arc-height-3 {height:4em}
+#arcade .arc-height-4 {height:5em}
+#arcade .arc-height-5 {height:6em}
+#arcade .arc-height-6 {height:7em}
+#arcade .arc-height-7 {height:8em}
+#arcade .arc-height-8 {height:9em}
+@media(min-width:760px){#arcade .arc-grid.memory{grid-template-columns:repeat(4,minmax(0,1fr))}}

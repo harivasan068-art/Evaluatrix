@@ -1,0 +1,708 @@
+(() => {
+"use strict";
+const root = document.querySelector("#academy");
+const startupStarted=performance.now();
+let startupCompleted=false;
+function completeStartup(){
+ if(startupCompleted)return;
+ startupCompleted=true;
+ clearTimeout(window.__startupTimer);
+ const screen=document.querySelector("#startup-screen");
+ if(!screen)return;
+ screen.dataset.ready="true";
+ const delay=Math.max(0,650-(performance.now()-startupStarted));
+ setTimeout(()=>screen.classList.add("is-done"),delay);
+}
+const esc = s => String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+const list = xs => '<ol>'+xs.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>';
+const panel = (title,body,open=false) => '<details '+(open?'open':'')+'><summary>'+esc(title)+'</summary>'+body+'</details>';
+const link = (hash,label,primary=false) => '<a class="'+(primary?'cta':'row')+'" href="#'+hash+'">'+esc(label)+' <span aria-hidden="true">→</span></a>';
+const bank = window.__EVALUATRIX_BANK__;
+const analytics = window.activityAnalytics;
+const quant = window.__EVALUATRIX_LEARN_MODULES__.map(m=>({
+ ...m, questions:m.practice.questions.map(q=>({...q,steps:q.explanation}))
+}));
+
+const {plans,prompts,technical,hr,scenarios}=window.placement;
+const titles={quant:"Quantitative Aptitude",logic:"Logical Reasoning",python:"Python & Programming",verbal:"Verbal Ability",cs:"Computer Science",ai:"AI & Machine Learning"};
+const levels=["Beginner","Intermediate","Challenge"];
+const paths=Object.entries(titles).map(([id,title])=>{
+ const old=(window.pathLessons[id]||[]).map((l,i)=>({...l,id:id+"-"+(i+1),questions:l.ids.map(n=>bank.find(q=>q.id===n))}));
+ const extra=window.extraLessons[id];
+ const lessons=id==="quant"?[extra[0],quant[8],...quant.filter((_,i)=>i!==8),...extra.slice(1)]:
+ id==="python"?[...extra,...old]:[...old,...extra];
+ lessons.forEach((l,i)=>{
+  l.path=id;
+  l.rank=levels[Math.floor(i*3/lessons.length)];
+  l.questions=[...l.questions,...(window.extraPractice?.[l.id]||[])];
+  l.questions.forEach((q,j)=>{
+   q.topic=l.id;
+   q.level=levels[Math.floor(j*3/l.questions.length)];
+  });
+ });
+ return {id,title,lessons};
+});
+const lessons=paths.flatMap(p=>p.lessons);
+const questions=[...quant.flatMap(l=>l.questions),...bank.filter(q=>q.id!==32),...lessons.flatMap(l=>l.questions).filter(q=>!bank.includes(q)&&!quant.some(m=>m.questions.includes(q))),...scenarios];
+const pathFor=id=>paths.find(p=>p.id===id);
+const lessonFor=id=>lessons.find(l=>l.id===id);
+const poolFor=id=>id==="tech"?scenarios.slice(0,3):id==="hr"?scenarios.slice(3):
+ pathFor(id).lessons.flatMap(l=>l.questions).concat(id==="quant"?bank.filter(q=>!q.topic&&q.category==="Quantitative Aptitude"):[]);
+const store=window.studyStore;
+let data=store.read();
+let cloudSession=null,cloudSyncEnabled=false,cloudChoice=null,cloudMessage="",cloudPhoneToVerify="",cloudPhoneLink=false,authActionBusy=false,cloudSaveTimer=0;
+function save(){
+ if(!store.save(data))root.querySelector("#warning")?.removeAttribute("hidden");
+ if(cloudSyncEnabled&&!authActionBusy){
+  clearTimeout(cloudSaveTimer);
+  cloudSaveTimer=setTimeout(async()=>{
+   try{
+    const result=await window.evaluatrixAuth.saveProgress(data);
+    if(result.conflict){cloudSyncEnabled=false;cloudChoice={kind:"conflict"};cloudMessage="Your account progress changed on another device. Choose which copy to keep in Settings."}
+    else cloudMessage="Account progress synced.";
+    const status=root.querySelector("#cloud-status");if(status)status.textContent=cloudMessage;
+   }catch{cloudSyncEnabled=false;cloudMessage="Could not sync just now. Your learning is still saved on this device; check Settings to retry.";const status=root.querySelector("#cloud-status");if(status)status.textContent=cloudMessage}
+  },900);
+ }
+}
+const day=()=>{
+ const d=new Date();
+ return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000;
+};
+function streak(){
+ let d=day(),count=0;
+ if(!data.days[d]) d--;
+ while(data.days[d--]) count++;
+ return count;
+}
+const correct=q=>data.answers[q.id]===q.correct;
+const complete=l=>l.questions.every(correct);
+const missed=()=>questions.filter(q=>Number.isInteger(data.answers[q.id])&&!correct(q));
+const dailyPool=quant.flatMap(l=>l.questions).filter(q=>q.prompt.length<=82);
+let daily, today;
+let analyticsRange=30, selectedProfileSubject="quant", calendarMonth=new Date().getFullYear()*12+new Date().getMonth(), calendarSelectedDay=day(), activeLastInteraction=0, activeLastTick=Date.now(), activeSubject=null;
+
+const name=()=>data.name||"Learner";
+const percent=(n,d)=>d?Math.round(n/d*100):0;
+function questionSubject(q){
+ const topic=lessonFor(q.topic)?.path||q.topic;
+ if(analytics.subjects.some(s=>s.id===topic))return topic;
+ const category=String(q.category||"").toLowerCase();
+ if(category.includes("quant"))return "quant";
+ if(category.includes("logic"))return "logic";
+ if(category.includes("python")||category.includes("program"))return "python";
+ if(category.includes("verbal")||category.includes("grammar"))return "verbal";
+ if(category.includes("computer")||category.includes("sql"))return "cs";
+ if(category.includes("machine learning")||category==="ai")return "ai";
+ return null;
+}
+function currentSubject(){
+ const [route,id]=location.hash.slice(1).split("/");
+ const lesson=lessonFor(id);
+ if(lesson)return lesson.path;
+ if(titles[id])return id;
+ if(route==="game")return ({speed:"quant",percentage:"quant",puzzle:"quant",series:"logic",python:"python",bug:"python",sort:"python",memory:"cs",sql:"cs",grammar:"verbal"})[id]||null;
+ if(route==="district"||route==="boss"||route==="final")return id==="tech"?"cs":titles[id]?id:null;
+ if(route==="interview")return technical.includes(Number(id))&&Number(id)!==1?"cs":"verbal";
+ if(route==="companies"||route==="mock")return "cs";
+ if(route==="focus")return data.analytics.focus.active?.subject||null;
+ return null;
+}
+function focusRunning(){
+ const active=data.analytics.focus.active;
+ return !!active&&active.runningSince!==null&&active.phase!=="complete";
+}
+function flushActivity(now=Date.now()){
+ const elapsed=Math.floor((now-activeLastTick)/1000);
+ if(activeLastInteraction&&document.visibilityState!=="hidden"&&!focusRunning()&&now-activeLastInteraction<=60000&&elapsed>0){
+  analytics.addActive(data,activeSubject,elapsed,now);
+  save();
+ }
+ activeLastTick=now;
+}
+function noteInteraction(){
+ const now=Date.now();flushActivity(now);activeLastInteraction=now;activeSubject=currentSubject();activeLastTick=now;
+}
+function analyticsInfo(){
+ const subjectStats=analytics.subjects.map(subject=>{
+  const pool=poolFor(subject.id),seen=pool.filter(q=>Number.isInteger(data.answers[q.id])&&data.answers[q.id]!==-2);
+  const right=seen.filter(q=>data.answers[q.id]===q.correct).length;
+  return {...subject,attempted:seen.length,accuracy:percent(right,seen.length)};
+ });
+ return {completed:lessons.filter(complete).length,total:lessons.length,subjectStats,streak:streak(),
+  pathStats:paths.map(path=>({name:path.title,total:path.lessons.length,completed:path.lessons.filter(complete).length})),
+  nextLesson:lessons.find(item=>!complete(item))||null};
+}
+function currentLesson(){
+ const last=lessonFor(data.last);
+ return last&&!complete(last)?last:lessons.find(l=>!complete(l))||last||lessons[0];
+}
+function record(q,i,assisted=false){
+ const lesson=lessonFor(q.topic),wasComplete=lesson?complete(lesson):false;
+ data.answers[q.id]=i;
+ data.days[day()]=true;
+ if(i!==-2)analytics.recordQuestion(data,questionSubject(q),i>=0&&i===q.correct,Date.now(),q.id);
+ if(lesson&&!wasComplete&&complete(lesson))analytics.recordLesson(data,lesson.id,lesson.path);
+ if(!assisted&&i===q.correct)data.earned[q.id]=true;
+ save();
+}
+function home(){
+ today=day();
+ daily=dailyPool[today%dailyPool.length];
+ const current=currentLesson();
+ return window.renderHome({started:!!data.last,name:name(),current:current.title,stage:titles[current.path],
+ recent:[...(data.last?["Studied "+(lessonFor(data.last)?.title||"a lesson")]:[]),...data.history.slice(-2).reverse().map(h=>h.title+" · "+h.score+"%")],
+ weak:[...new Set(missed().map(q=>lessonFor(q.topic)?.title||q.category||"Interview technique"))].slice(0,3),
+ paths:paths.map(p=>({...p,total:p.lessons.length,done:p.lessons.filter(complete).length})),daily,answer:data.daily[today]??null,
+ analytics:analytics.dashboard(data,analyticsInfo(),calendarMonth,calendarSelectedDay)});
+}
+const options=items=>items.map(([v,t])=>'<option value="'+esc(v)+'">'+esc(t)+'</option>').join("");
+const select=(label,id,items)=>'<label>'+label+'<select id="'+id+'">'+options(items)+'</select></label>';
+const allLevels=[["","All levels"],...levels.map(x=>[x,x])];
+const pageHead = (icon, title) => '<div class="ev-page-head">' + (window.evIcon ? window.evIcon(icon) : '') + '<h1>' + esc(title) + '</h1></div>';
+function library(path){
+ return pageHead("learn", path?.title||"Learn")+'<p>Choose a starting point. Answer each practice question correctly to complete a lesson. AI is optional for general preparation.</p>'+
+ '<div class="fields"><label>Find lessons<input id="search" type="search" placeholder="Search by topic"></label>'+select("Difficulty","filter",allLevels)+'</div><p id="empty" hidden>No matches. Try a different topic or level.</p>'+
+ (path?[path]:paths).map(p=>'<section class="catalog"><h2>'+p.title+' · '+p.lessons.filter(complete).length+'/'+p.lessons.length+'</h2>'+p.lessons.map((l,i)=>
+ '<a class="row" data-level="'+l.rank+'" href="#lesson/'+l.id+'"><span>'+esc(l.title)+'<small>'+l.rank+' · ~'+(5+2*l.questions.length)+' min · '+(i?'After '+esc(p.lessons[i-1].title):'No prerequisites')+'</small></span><b>'+(complete(l)?"Complete":l.questions.filter(correct).length+"/"+l.questions.length)+'</b></a>').join('')+
+ link("district/"+(p.id==="ai"?"tech":p.id),"Metropolis missions")+'</section>').join('');
+}
+function trace(t,i=0){
+ const f=t.frames[i];
+ return '<h2>Code trace simulator</h2><p>Guided dry run of a fixed program. No Python runtime is used.</p><p>'+esc(t.problem)+'</p><pre>'+t.code.map((s,j)=>j+1===f.line?'<mark>'+esc(s)+'</mark>':esc(s)).join("\n")+'</pre><p aria-live="polite">Step '+(i+1)+' / '+t.frames.length+' · Line '+f.line+' — '+esc(f.text)+'</p>'+
+ '<button data-frame="'+Math.max(0,i-1)+'" '+(!i?'disabled':'')+'>Previous</button> <button data-frame="'+((i+1)%t.frames.length)+'">'+(i===t.frames.length-1?'Replay':'Next step')+'</button>'+panel("Expected output",'<pre>'+esc(t.output)+'</pre>');
+}
+function diagram(id){
+ const diagrams={
+  "logic-4":["Family and direction map","You → Father → His sister (your aunt)\n\n          North ↑ right hand\n   West ← facing    East →\n          South ↓"],
+  "logic-seating":["Seats from left to right","1 · Bo   |   2 · Al   |   3 · Cy   |   4 · Dia"],
+  "logic-venn":["Disjoint counting regions","Python only   Both   SQL only\n     8          4        5\n\nOutside both groups · 3"],
+  "percentages":["25% is one quarter","■ ■ ■ ■ ■  25 of 100\n□ □ □ □ □\n□ □ □ □ □\n□ □ □ □ □\nEach square represents 5."],
+  "quant-simplify":["Calculate multiplication first","2 + 3 × 4\n    └─12─┘\n2 + 12 = 14"]
+ };
+ const pair=diagrams[id];
+ return pair?'<figure><figcaption>'+esc(pair[0])+'</figcaption><pre>'+esc(pair[1])+'</pre></figure>':'';
+}
+function lesson(l){
+ const path=paths.find(p=>p.lessons.includes(l));
+ data.last=l.id;
+ save();
+ let content;
+ if(l.formulas){
+ const f=l.formulas;
+ content=l.overview.paragraphs.map(x=>'<p>'+esc(x)+'</p>').join('')+
+ panel("Key formulas",list(f.rules.map(r=>r.label+" → "+r.formula))+list(f.variables.map(v=>v.symbol+" — "+v.desc)),true)+
+ panel("Shortcuts",l.shortcuts.tricks.map(t=>'<h3>'+esc(t.title)+'</h3><p>'+esc(t.detail)+'</p><p>'+esc(t.example)+'</p>').join(''))+
+ panel("Common mistakes",list(f.traps))+
+ l.examples.items.map((e,i)=>panel(e.tier,'<strong>'+esc(e.question)+'</strong>'+list(e.traditional)+'<b>Quick method</b>'+list(e.shortcut),i===0)).join('');
+ }else content='<p>'+esc(l.intro)+'</p>'+list(l.rules)+'<h2>Worked example</h2><strong>'+esc(l.example)+'</strong>'+list(l.steps);
+
+ const prev=path.lessons[path.lessons.indexOf(l)-1],q=l.questions.at(-1);
+ const summary=l.rules?.[0]||l.formulas.rules[0].formula;
+ const t=window.traces[l.id];
+ const goal={quant:"Compare quantities in a placement problem",python:"Predict how a program behaves before running it",logic:"Check a conclusion against the given clues",verbal:"Choose precise words for a workplace message",cs:"Explain a system design choice to an interviewer",ai:"Connect a modelling decision to the data it needs"};
+ const outline='<aside aria-label="Path outline"><a href="#path/'+path.id+'">← '+path.title+'</a><details><summary>Lesson outline</summary>'+path.lessons.map((item,i)=>'<a '+(item===l?'aria-current="page" ':'')+'href="#lesson/'+item.id+'">'+(i+1)+'. '+esc(item.title)+(complete(item)?' ✓':'')+'</a>').join("")+'</details></aside>';
+ return '<div class="reading">'+outline+'<div><small>Lesson '+(path.lessons.indexOf(l)+1)+' of '+path.lessons.length+' · '+l.rank+'</small><h1>'+esc(l.title)+'</h1><p>'+goal[l.path]+'. Use the worked example, then try the same method independently.</p>'+
+ '<progress aria-label="Lesson progress" max="'+l.questions.length+'" value="'+l.questions.filter(correct).length+'"></progress>'+
+ panel("Review prerequisites",prev?link("lesson/"+prev.id,prev.title):"Start here. No earlier lesson is required.")+
+ panel("Explain more simply",esc(l.questions[0].hint||l.questions[0].steps[0]))+
+ diagram(l.id)+content+(t?'<section id="trace">'+trace(t)+'</section>':'')+
+ (l.formulas?'':panel("Common mistake",esc(l.mistake||("Before choosing an answer, check this rule — "+summary))))+
+ panel("Show another example",esc(q.prompt)+(q.code?'<pre>'+esc(q.code.join("\n"))+'</pre>':'')+list(q.steps))+
+ '<h2>Quick revision</h2><p>'+esc(summary)+'</p>'+
+ link("quiz/"+l.id,"Practice · "+l.questions.length+" questions",true)+link("test/"+l.id,"Take the mini test")+'</div></div>';
+}
+
+const skills=["quant","logic","verbal","python","cs","tech","hr"];
+const skillTitle=id=>titles[id]||(id==="tech"?"Technical interview":"HR preparation");
+const districts=["quant","logic","python","verbal","cs","tech"];
+const districtNames=["Aptitude","Logic","Coding","Communication","Computer Science","Interview"];
+const gameIds=["percentage","puzzle","bug","grammar","sql","memory"];
+const classic='<a class="row" href="quest.html">Classic Metropolis · Speed tricks, ciphers and timed arenas →</a>';
+function practice(){
+ return pageHead("practice", "Practice")+'<p>Build a set from the available questions. Timed practice allows one minute per question. Read feedback at your own pace.</p><form id="custom"><div class="fields">'+
+ select("Topic","subject",[["mix","All topics"],...paths.map(p=>[p.id,p.title]),...lessons.map(l=>[l.id,l.title])])+select("Difficulty","difficulty",allLevels)+
+ select("Questions","count",[1,3,5,10,20].map(n=>[n,"Up to "+n]))+select("Pace","pace",[[0,"Untimed"],[1,"Timed"]])+'</div><button class="cta">Start practice</button></form>'+
+ link("review","Review mistakes · "+missed().length)+link("quiz/mix","Mixed practice · 5 questions")+link("assessment","Placement assessment")+classic;
+}
+function sample(pool,count=5){
+ const copy=pool.slice();
+ for(let i=copy.length-1;i>0;i--){
+ const j=Math.floor(Math.random()*(i+1));
+ [copy[i],copy[j]]=[copy[j],copy[i]];
+ }
+ return copy.slice(0,count);
+}
+
+let run,timer;
+function begin(items,title,opts={}){
+ if(!items.length)return '<h1>No mistakes to review</h1><p>Missed questions will appear here until you get them right.</p>'+link("practice","Find practice",true);
+ run={id:"quiz-"+Date.now()+"-"+Math.random().toString(36).slice(2,8),items,title,index:0,score:0,choice:null,elapsed:0,outcomes:[],completed:false,...opts};
+ return quiz();
+}
+function result(){
+ const {items,title,l,score,exam,district,boss,assessment,elapsed,outcomes}=run;
+ const accuracy=percent(score,items.length);
+ const skills=assessment?Array.from({length:7},(_,i)=>percent(outcomes.slice(i*3,i*3+3).filter(Boolean).length,3)):[];
+ if(!run.completed){
+  run.completed=true;
+  data.history.push({kind:"quiz",eventId:run.id,title,score:accuracy,seconds:elapsed,date:day(),skills});
+  data.history=data.history.slice(-100);
+  const quizSubjects=[...new Set(items.map(questionSubject).filter(Boolean))];
+  const subject=quizSubjects.length===1?quizSubjects[0]:null;
+  analytics.recordQuiz(data,subject,{title,score:accuracy,attempts:items.length,correct:score},Date.now(),run.id);
+ }
+ const passed=accuracy>=67;
+ if(district&&passed)data[boss?"boss":"badges"][district]=true;
+ if(exam&&l&&passed)data.badges[l.id]=true;
+ save();
+ const next=l&&lessons[lessons.indexOf(l)+1];
+ return '<h1>'+score+' of '+items.length+' correct</h1><p>'+accuracy+'% accuracy · '+elapsed+' seconds of answering time</p>'+
+ (assessment?report(data.history.at(-1)):"")+
+ (district||exam&&l?'<p role="status">'+(passed?(boss?'Boss cleared. Final examination unlocked.':'Stage complete. Badge earned.'):'Revisit the explanations, then try again for 67% or higher.')+'</p>':'')+
+ (district?link("district/"+district,"Return to district"):"")+
+ (missed().length?link("review","Review mistakes · "+missed().length):"")+
+ (l?link("lesson/"+l.id,"Revisit lesson")+(exam?"":link("test/"+l.id,"Take the mini test")):"")+
+ (next?link("lesson/"+next.id,"Next lesson · "+next.title,true):link("practice","More practice",true));
+}
+function quiz(){
+ const {items,index,choice,exam,timed}=run;
+ const q=items[index];
+ if(!q)return result();
+ const locked=choice!==null;
+ if(!locked){
+  run.start=Date.now();
+  if(timed)timer=setInterval(()=>{
+   const remaining=60-Math.floor((Date.now()-run.start)/1000);
+   if(remaining<=0)answer(-1);
+   else root.querySelector("#clock").textContent=remaining+" s";
+  },250);
+ }
+ const help=exam||locked?"":panel("Give me a hint",esc(q.hint||q.steps[0]))+'<button data-solve>Show the solution</button>';
+ return '<a href="#practice">← Practice</a><p>'+esc(run.title)+' · Question '+(index+1)+' of '+items.length+' · '+esc(q.level||"Challenge")+(timed&&!locked?' · <b id="clock">60 s</b>':'')+'</p><h1 class="prompt">'+esc(q.prompt)+'</h1>'+
+ (q.code?'<pre>'+esc(q.code.join("\n"))+'</pre>':'')+help+
+ q.options.map((x,i)=>'<button class="row '+(locked&&i===q.correct?'yes':choice===i?'no':'')+'" data-choice="'+i+'" '+(locked?'disabled':'')+'>'+("ABCD"[i])+'. '+esc(x)+(choice===i?' · Your answer':'')+'</button>').join('')+
+ (locked?'<section tabindex="-1" role="status"><h2>'+(choice===q.correct?"Correct!":(choice===-1?"Time is up. ":"")+"Correct answer — "+esc(q.options[q.correct]))+'</h2>'+list(q.steps)+'</section><button class="cta" data-next>'+(index+1===items.length?"See results":"Next question →")+'</button>'+(!exam&&q.topic?link("similar/"+q.id,"Practise a similar question"):""):"");
+}
+function answer(i){
+ if(!run||run.choice!==null)return;
+ clearInterval(timer);
+ const q=run.items[run.index];
+ run.elapsed+=Math.round((Date.now()-run.start)/1000);
+ run.choice=i;
+ run.outcomes.push(i===q.correct);
+ if(i===q.correct)run.score++;
+ record(q,i,i<0);
+ root.querySelector("article").innerHTML=quiz();
+ root.querySelector("[role=status]").focus();
+}
+const xp=()=>Object.keys(data.earned).length*10+Object.keys(data.badges).length*50+Object.values(data.best).reduce((a,b)=>a+Math.floor(b/5),0);
+function games(){
+ const points=xp(),week=Object.keys(data.days).filter(n=>n<=day()&&n>day()-7).length;
+ return pageHead("games", "Metropolis")+'<p>'+points+' XP · '+(points>=1000?"Mentor":points>=300?"Explorer":"Apprentice")+' · '+Object.keys(data.badges).length+' badges</p><p>Earn 10 XP per unique correct answer, 50 per new badge and up to 20 per game best.</p>'+
+ '<h2>Missions</h2>'+link("home","Daily challenge · "+(data.daily[day()]!=null?"Complete":"Open"))+'<p>Weekly goal · Study on 4 days this week. '+week+' active days in the past seven.</p>'+
+ '<h2>District map</h2><div class="districts">'+districts.map((id,i)=>'<a href="#district/'+id+'"><b>0'+(i+1)+'</b>'+districtNames[i]+'<small>'+(data.badges[id]?"Badge earned":data.boss[id]?"Final unlocked":"Start missions")+'</small></a>').join("")+'</div>'+
+ classic+'<p>Classic mode keeps its own local profile and XP. Switching tabs during its exams costs a heart.</p><h2>Skill games</h2>'+window.arcade.catalog.map(g=>'<a class="row" href="#game/'+g.id+'"><span>'+esc(g.title)+'<small>'+esc(g.description)+'</small></span><b class="best">'+(Object.hasOwn(data.best,g.id)?'Best '+data.best[g.id]+'/100':'Play →')+'</b></a>').join("");
+}
+function district(id){
+ const i=districts.indexOf(id),game=gameIds[i];
+ const practiceDone=poolFor(id).some(correct),unlocked=practiceDone&&data.best[game]>0;
+ return pageHead("games", districtNames[i]+' District')+'<p>Get a skill question right and score in the game to unlock the boss. Pass each challenge with at least 67%.</p>'+
+ link(id==="tech"?"interview/12":"path/"+id,"1. Learn the fundamentals")+
+ link("quiz/"+id,"2. Skill check"+(practiceDone?" · Complete":""))+
+ link("game/"+game,"3. "+window.arcade.catalog.find(g=>g.id===game).title+(data.best[game]?" · Complete":""))+
+ (unlocked?link("boss/"+id,"4. Boss challenge"):"<p>4. Boss challenge · Locked</p>")+
+ (data.boss[id]?link("final/"+id,"5. District exam"+(data.badges[id]?" · Badge earned":"")):"<p>5. District exam · Locked</p>")+classic;
+}
+
+function companies(id){
+ const plan=plans[id];
+ if(!plan||!plans.includes(plan))return pageHead("companies", "Company preparation")+'<p>Choose a study plan. These are independent recommendations. No company recruitment process or past question is claimed.</p><div class="fields">'+plans.map((p,i)=>'<a class="row" href="#companies/'+i+'"><span>'+esc(p.name)+'<small>'+esc(p.focus)+'</small></span>→</a>').join("")+'</div>';
+ return '<a href="#companies">← Companies</a>'+pageHead("companies", plan.name)+'<h2>Eligibility</h2><p>'+esc(plan.verified||"No verified criteria on file. Check the role’s official posting for degree, graduation year, marks, location and application dates.")+'</p><h2>Recommended practice</h2><p>'+esc(plan.focus)+'. This order is a study suggestion. All questions are practice material.</p>'+
+ plan.order.map(k=>link("quiz/"+k,({cs:"Technical MCQs",python:"Coding round · Output and concepts"})[k]||titles[k])).join("")+
+ link("interview/12","Technical interview")+link("interview/5","HR interview")+link("mock/"+id,"Start mock assessment · 15 questions",true);
+}
+let current;
+function interview(id){
+ current=Number.isInteger(+id)&&prompts[+id]?+id:0;
+ const [title,tip,example,follow]=prompts[current],tech=technical.includes(current)&&current!==1;
+ const ids=tech?technical:hr;
+ return pageHead("interview", "Interview Lab")+'<div class="fields">'+link("interview/12","Technical interviews")+link("interview/0","HR interviews")+'</div>'+
+ select("Question","topic",ids.map(i=>[i,prompts[i][0]] )).replace('value="'+current+'"','value="'+current+'" selected')+
+ '<h2>'+esc(title)+'</h2><p><strong>What the interviewer wants to hear</strong> · '+esc(tip)+'</p>'+
+ '<label for="draft">Your answer</label><textarea id="draft" maxlength="3000" rows="6" placeholder="Choose an example from your own experience.">'+esc(data.notes[current]||"")+'</textarea><small>Drafts save in this browser. Leave out personal details.</small>'+
+ panel("Compare with a sample answer",'<p>'+esc(example)+'</p>Replace the example with a specific task you worked on. Describe your decision, why it worked and one limitation.')+
+ '<h3>Follow-up</h3><p>'+esc(follow)+'</p><h3>Self-assessment</h3>'+
+ ["I answered the question directly.","I included concrete evidence.","I can explain the follow-up."].map((s,i)=>'<label class="tick"><input type="checkbox" data-check="'+current+'-'+i+'" '+(data.checks[current+"-"+i]?"checked":"")+'>'+s+'</label>').join("")+
+ link("interview/"+ids[(ids.indexOf(current)+1)%ids.length],"Next prompt",true);
+}
+function report(h){
+ if(!h)return '<p>No complete assessment yet. Finish all seven sections to see your skills report.</p>';
+ const strong=h.score>=80&&h.skills.length===7&&h.skills.every(v=>v>=66);
+ const weak=skills.filter((id,i)=>h.skills[i]<67);
+ return '<h2>'+h.score+'% accuracy · '+(strong?"Strong coverage":h.score>=60?"Developing":"Building foundations")+'</h2><p>'+h.seconds+' seconds answering · '+Math.round(h.seconds/21)+' seconds per question. '+(h.seconds>1260?"Try a timed set to practise pacing.":"Within the suggested 21 minutes.")+'</p>'+
+ skills.map((id,i)=>'<div class="meter"><span>'+skillTitle(id)+'</span><progress aria-label="'+skillTitle(id)+'" max="100" value="'+h.skills[i]+'"></progress><b>'+h.skills[i]+'%</b></div>').join("")+
+ '<p>Strengths · '+(skills.filter((_,i)=>h.skills[i]>=67).map(skillTitle).join(", ")||"Keep building accuracy")+'</p>'+
+ (weak.length?weak.map(id=>link(id==="tech"?"interview/12":id==="hr"?"interview":"path/"+id,"Revise "+skillTitle(id))).join(""):link("practice","Try a timed mixed set"));
+}
+function assessment(){
+ return pageHead("assessment", "Placement assessment")+'<p>21 practice questions · 3 per skill. Answer at your pace. Interview sections assess decisions in written scenarios. Results are study guidance only.</p><p>Strong coverage requires 80% overall and at least two correct in each of seven areas. XP has no effect.</p>'+
+ link("assess","Begin assessment",true)+report(data.history.findLast(h=>h.skills.length===7));
+}
+function progress(){
+ const completed=lessons.filter(complete);
+ const history=data.history.slice().reverse();
+ return analytics.profile(data,analyticsInfo(),analyticsRange,selectedProfileSubject,missed().length)+
+ '<section class="progress-records" aria-label="Additional progress records"><details><summary>Assessment report</summary>'+report(data.history.findLast(h=>h.skills.length===7))+'</details><details><summary>Completed lessons · '+completed.length+'</summary>'+(completed.map(l=>link("lesson/"+l.id,l.title+(data.badges[l.id]?" · Badge earned":""))).join("")||"<p>Complete a lesson’s questions to see it here.</p>")+'</details><details><summary>Practice history · '+history.length+'</summary>'+(history.map(h=>'<p>'+new Date(h.date*86400000).toLocaleDateString(undefined,{timeZone:"UTC"})+' · '+esc(h.title)+' · '+h.score+'% · '+h.seconds+' s</p>').join("")||'<p>Finish a practice set to track your accuracy.</p>')+'</details></section><div class="progress-settings-link">'+link("settings","Manage saved data")+'</div>';
+}
+function accountPanel(){
+ const auth=window.evaluatrixAuth,user=cloudSession?.user,identities=user?.identities||[],providers=new Set(identities.map(identity=>identity.provider));
+ if(!auth?.configured)return '<section class="account-panel"><div><p class="eyebrow">Learning account</p><h2>Keep learning across devices</h2><p>Sign in with Google or verify your phone to sync your learning. Account services need a Supabase project before signup can complete.</p></div><a class="row" href="#login">Open sign-in options <span aria-hidden="true">→</span></a><p class="account-note">You can keep studying as a local guest. Your existing progress remains on this device.</p></section>';
+ if(!user)return '<section class="account-panel"><div><p class="eyebrow">Learning account</p><h2>Save your progress to an account</h2><p>Choose Google or use a one-time text code. Both options can create an account.</p></div><p id="cloud-status" class="account-status" role="status">'+esc(cloudMessage||"Your current guest progress stays on this device until you choose to sync it.")+'</p><button class="cta account-google" type="button" data-account-google '+(authActionBusy?'disabled':'')+'>Continue with Google</button>'+(cloudPhoneToVerify?'<form id="account-phone-code" class="account-form"><p>Enter the verification code sent to <strong>'+esc(cloudPhoneToVerify)+'</strong>.</p><label for="account-code">Text message code</label><input id="account-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,8}" maxlength="8" required><div class="account-form-actions"><button class="cta" type="submit" '+(authActionBusy?'disabled':'')+'>Verify and continue</button><button type="button" data-account-change-phone>Use another number</button></div></form>':'<form id="account-phone-send" class="account-form"><label for="account-phone">Phone number with country code</label><input id="account-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+14155552671" required><button class="row" type="submit" '+(authActionBusy?'disabled':'')+'>Text me a sign-in code</button></form>')+(cloudMessage&&!authActionBusy&&(cloudMessage.startsWith("Enter ")||cloudMessage.startsWith("Could not"))?'<p class="account-error" role="alert">'+esc(cloudMessage)+'</p>':'')+'<p class="account-note">Text message rates may apply. We only use your number to verify sign-in.</p></section>';
+ const linked=[providers.has("google")?"Google":null,user.phone?"Phone":null].filter(Boolean);
+ let choice="";
+ if(cloudChoice?.kind==="both")choice='<section class="account-choice"><h3>Choose which learning progress to keep</h3><p>This device and your account both have saved progress. Your device copy is backed up before the account copy is loaded.</p><div><button type="button" data-cloud-choice="account">Use account progress</button><button class="cta" type="button" data-cloud-choice="device">Use this device and replace account progress</button></div></section>';
+ else if(cloudChoice?.kind==="device")choice='<section class="account-choice"><h3>Bring this device’s progress to your account?</h3><p>Your current local progress will be copied to this account. It stays saved on this device too.</p><div><button class="cta" type="button" data-cloud-choice="device">Sync this device</button><button type="button" data-cloud-choice="stay-local">Keep using this device only</button></div></section>';
+ else if(cloudChoice?.kind==="conflict")choice='<section class="account-choice"><h3>Resolve a progress sync conflict</h3><p>Another device saved progress after this device last synced. Choose a copy to continue.</p><div><button type="button" data-cloud-choice="account">Load latest account progress</button><button class="cta" type="button" data-cloud-choice="device">Replace account with this device</button></div></section>';
+ const linkPhone=cloudPhoneToVerify?'<form id="account-phone-code" class="account-form"><p>Enter the code sent to <strong>'+esc(cloudPhoneToVerify)+'</strong> to link this number.</p><label for="account-code">Text message code</label><input id="account-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,8}" maxlength="8" required><div class="account-form-actions"><button class="cta" type="submit" '+(authActionBusy?'disabled':'')+'>Verify phone</button><button type="button" data-account-change-phone>Use another number</button></div></form>':'<form id="account-phone-link" class="account-form"><label for="account-phone">Phone number with country code</label><input id="account-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+14155552671" required><button class="row" type="submit" '+(authActionBusy?'disabled':'')+'>Link and verify a phone</button></form>';
+ return '<section class="account-panel"><div><p class="eyebrow">Learning account</p><h2>Signed in</h2><p class="account-user">'+esc(user.email||user.phone||"Your account")+'</p><p>Linked sign-in methods: '+esc(linked.join(" and ")||"Provider details unavailable")+'</p></div><p id="cloud-status" class="account-status" role="status">'+esc(cloudMessage||"Checking your saved progress…")+'</p>'+choice+(!providers.has("google")?'<button class="row" type="button" data-account-link-google '+(authActionBusy?'disabled':'')+'>Link Google sign-in</button>':'<p class="account-linked">Google sign-in is linked to this account.</p>')+(!user.phone?linkPhone:'<p class="account-linked">Phone sign-in is linked to this account.</p>')+(cloudMessage&&cloudChoice?'<p class="account-error" role="alert">'+esc(cloudMessage)+'</p>':'')+'<button class="account-signout" type="button" data-account-signout '+(authActionBusy?'disabled':'')+'>Sign out (keep this device’s copy)</button><div class="account-delete"><h3>Delete account</h3><p>Deletes your Evaluatrix sign-in and synced progress. The copy saved on this device stays here.</p><form id="account-delete-form"><label for="account-delete-confirm">Type DELETE to confirm</label><input id="account-delete-confirm" name="confirmation" autocomplete="off" required><button class="account-delete-button" type="submit" '+(authActionBusy?'disabled':'')+'>Delete account and cloud progress</button></form></div><p class="account-note">Account sync includes your answers, lesson history, notes, drafts, settings, and analytics.</p></section>';
+}
+function settings(){
+ return pageHead("settings", "Settings")+'<p>Choose a learning account to continue your progress across devices, or keep using a local guest profile.</p>'+link("login","Open sign-in page")+accountPanel()+link("progress","Open My Analytics")+
+ '<label>Display name<input id="nickname" maxlength="40" value="'+esc(data.name)+'" placeholder="Learner"></label>'+
+ select("Theme","theme",[["light","Light"],["dark","Dark"]]).replace('value="'+dataTheme()+'"','value="'+dataTheme()+'" selected')+
+ '<label class="tick"><input id="large" type="checkbox" '+(data.large?"checked":"")+'>Larger text</label><button class="cta" data-settings>Save preferences</button>'+
+ '<h2>Learning data</h2><p>Exports include interview drafts. Classic quest profiles are separate. Import and reset create a local backup before replacing Hub progress.</p>'+
+ '<button data-export>Export JSON</button> <button data-restore>Restore last backup</button><label>Import Hub JSON<input type="file" id="import" accept=".json"></label><button data-clear>Reset Hub progress</button><p role="status" id="notice"></p>';
+}
+function loginPage(){
+ const auth=window.evaluatrixAuth,user=cloudSession?.user;
+ let methodContent="";
+ if(!auth?.configured){
+  methodContent='<p id="cloud-status" class="auth-status" role="status">'+esc(cloudMessage||"Google and phone sign-in need a Supabase project before signup can complete.")+'</p><button class="auth-google" type="button" data-account-google '+(authActionBusy?'disabled':'')+'><svg class="auth-google-mark" aria-hidden="true" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.74 7.18l7.28 5.65c4.25-3.92 7.5-9.73 7.5-17.3Z"/><path fill="#FBBC05" d="M10.54 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.88.93 7.55 2.56 10.78l7.98-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.78l-7.28-5.65c-2.02 1.35-4.61 2.15-8.62 2.15-6.26 0-11.57-4.22-13.46-9.91l-7.98 6.19C6.51 43.62 14.62 48 24 48Z"/></svg>Continue with Google</button><div class="auth-divider"><span>or use your phone</span></div><form id="account-phone-send" class="account-form auth-form"><label for="account-phone">Phone number with country code</label><input id="account-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+14155552671" required><button class="cta" type="submit" '+(authActionBusy?'disabled':'')+'>Text me a sign-in code</button></form><p class="auth-setup-note" id="auth-setup-note">No account is created until Supabase is connected and verification succeeds.</p>';
+ }else if(user){
+  methodContent='<p class="auth-status" role="status">You are signed in as <strong>'+esc(user.email||user.phone||"your Evaluatrix account")+'</strong>.</p><a class="cta auth-setup-link" href="#settings">Manage account and synced progress</a>';
+ }else{
+  methodContent='<p id="cloud-status" class="auth-status" role="status">'+esc(cloudMessage||"Choose a method to sign in or create your learning account.")+'</p><button class="auth-google" type="button" data-account-google '+(authActionBusy?'disabled':'')+'><svg class="auth-google-mark" aria-hidden="true" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.74 7.18l7.28 5.65c4.25-3.92 7.5-9.73 7.5-17.3Z"/><path fill="#FBBC05" d="M10.54 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.88.93 7.55 2.56 10.78l7.98-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.78l-7.28-5.65c-2.02 1.35-4.61 2.15-8.62 2.15-6.26 0-11.57-4.22-13.46-9.91l-7.98 6.19C6.51 43.62 14.62 48 24 48Z"/></svg>Continue with Google</button><div class="auth-divider"><span>or use your phone</span></div>'+(cloudPhoneToVerify?'<form id="account-phone-code" class="account-form auth-form"><p>Enter the one-time code sent to <strong>'+esc(cloudPhoneToVerify)+'</strong>.</p><label for="account-code">Verification code</label><input id="account-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,8}" maxlength="8" required><div class="account-form-actions"><button class="cta" type="submit" '+(authActionBusy?'disabled':'')+'>Verify and continue</button><button type="button" data-account-change-phone>Use another number</button></div></form>':'<form id="account-phone-send" class="account-form auth-form"><label for="account-phone">Phone number with country code</label><input id="account-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+14155552671" required><button class="cta" type="submit" '+(authActionBusy?'disabled':'')+'>Text me a sign-in code</button></form>')+(cloudMessage&&!authActionBusy&&cloudMessage.startsWith("Could not")?'<p class="account-error" role="alert">'+esc(cloudMessage)+'</p>':'')+'<p class="auth-sms-note">Text message rates may apply. We only use your number to verify sign-in.</p>';
+ }
+ return pageHead("settings","Sign in or create account")+'<section class="auth-layout" aria-label="Evaluatrix account access"><div class="auth-intro"><p class="eyebrow">Your learning, wherever you are</p><h2>Pick up where you left off.</h2><p>Save practice, lesson history, notes, and learning analytics to your Evaluatrix account and continue on another device.</p><ul><li>Use Google or a one-time phone code</li><li>Choose how existing progress is synced</li><li>Keep learning as a guest on this device</li></ul></div><div class="auth-card"><p class="eyebrow">LEARNING ACCOUNT</p><h2>'+(user?"Account connected":"Welcome to Evaluatrix")+'</h2>'+methodContent+'<p class="auth-guest">'+link("home","Continue as guest")+'</p></div></section>';
+}
+const dataTheme=()=>data.theme==="dark"?"dark":"light";
+function hasLearningData(value=data){
+ return !!value.name||!!value.theme||value.large===true||Object.keys(value.answers||{}).length>0||Object.keys(value.notes||{}).length>0||(value.history||[]).length>0||Object.keys(value.days||{}).length>0||Object.keys(value.checks||{}).length>0||Object.keys(value.daily||{}).length>0||Object.values(value.analytics?.days||{}).some(item=>item.activeSeconds||item.attempted||item.lessonsCompleted||item.focusSessions)||(value.analytics?.events||[]).length>0||(value.analytics?.focus?.sessions||[]).length>0||Object.keys(value.badges||{}).length>0||Object.keys(value.earned||{}).length>0||Object.keys(value.best||{}).length>0;
+}
+function stableData(value){
+ if(Array.isArray(value))return value.map(stableData);
+ if(value&&typeof value==="object")return Object.fromEntries(Object.keys(value).sort().map(key=>[key,stableData(value[key])]));
+ return value;
+}
+function sameLearningData(a,b){return JSON.stringify(stableData(a))===JSON.stringify(stableData(b))}
+async function loadAccountSession(session){
+ cloudSession=session||null;cloudSyncEnabled=false;cloudChoice=null;cloudMessage="";
+ if(!session){cloudPhoneToVerify="";cloudPhoneLink=false;return}
+ try{
+  const remote=await window.evaluatrixAuth.loadProgress(),localHas=hasLearningData();
+  if(remote){
+   if(localHas&&sameLearningData(data,remote.payload)){
+    cloudSyncEnabled=true;cloudMessage="Account progress is synced on this device.";
+   }else if(localHas){
+    cloudChoice={kind:"both"};cloudMessage="Both this device and your account have saved progress. Choose a copy below.";
+   }else{
+    data=store.replace(remote.payload);cloudSyncEnabled=true;cloudMessage="Account progress loaded and synced.";
+   }
+  }else if(localHas){cloudChoice={kind:"device"};cloudMessage="Your guest progress is ready. Choose whether to sync it to this account."}
+  else{
+   const result=await window.evaluatrixAuth.createProgress(data);
+   if(result.conflict){const latest=await window.evaluatrixAuth.loadProgress();if(latest){data=store.replace(latest.payload);cloudSyncEnabled=true;cloudMessage="Account progress loaded and synced."}}
+   else{cloudSyncEnabled=true;cloudMessage="Your account is ready. New learning will sync automatically."}
+  }
+ }catch{
+  cloudSyncEnabled=false;cloudChoice=null;cloudMessage="Could not load account progress. Your device copy is unchanged; check your connection and Supabase setup.";
+ }
+}
+async function chooseCloudCopy(choice){
+ authActionBusy=true;cloudMessage="Updating account progress…";render(false);
+ try{
+  const auth=window.evaluatrixAuth;
+  if(choice==="stay-local"){
+   await auth.signOut();cloudSession=null;cloudSyncEnabled=false;cloudChoice=null;cloudMessage="Signed out. Your progress remains on this device.";
+  }else if(choice==="account"){
+   const latest=await auth.loadProgress();
+   if(!latest){cloudChoice={kind:"device"};cloudMessage="No account copy was found. Choose whether to upload this device’s progress."}
+   else{data=store.replace(latest.payload);cloudChoice=null;cloudSyncEnabled=true;cloudMessage="Latest account progress loaded and synced."}
+  }else if(choice==="device"){
+   const latest=await auth.loadProgress();
+   const result=latest?await auth.saveProgress(data):await auth.createProgress(data);
+   if(result.conflict){cloudSyncEnabled=false;cloudChoice={kind:"both"};cloudMessage="Account progress changed during sync. Choose again to review the latest copy."}
+   else{cloudChoice=null;cloudSyncEnabled=true;cloudMessage="This device’s progress is now synced to your account."}
+  }
+ }catch{cloudSyncEnabled=false;cloudMessage="Could not update account progress. Your device copy is safe; retry after checking the connection."}
+ finally{authActionBusy=false;render(false)}
+}
+const activeMap={learn:"path lesson learn test",practice:"practice quiz similar review assessment assess set",games:"games game district boss final",companies:"companies mock",progress:"progress focus",settings:"settings login",interview:"interview"};
+function routeBody(route,id,params){
+ const l=lessonFor(id),path=pathFor(id);
+ switch(route){
+ case "learn":case "path":return library(path);
+ case "lesson":return l?lesson(l):library();
+ case "practice":return practice();
+ case "review":return begin(missed(),"Review");
+ case "similar":{
+  const q=questions.find(q=>String(q.id)===id);
+  return begin(sample(lessonFor(q?.topic)?.questions.filter(x=>x!==q)||questions,1),"Related practice");
+ }
+ case "set":{
+  const pool=l?l.questions:path?poolFor(id):questions;
+  const items=pool.filter(q=>!params[0]||(q.level||"Challenge")===params[0]);
+  return items.length?begin(sample(items,Math.min(20,Number(params[1])||5)),"Custom practice",{timed:params[2]==="1"}):practice();
+ }
+ case "quiz":case "test":return begin(l?(route==="test"?sample(l.questions,3):l.questions):sample(skills.includes(id)||path?poolFor(id):questions),l?.title||path?.title||"Mixed practice",{l,exam:route==="test"});
+ case "interview":return interview(id);
+ case "progress":return progress();
+ case "focus":return analytics.focusPage(data);
+ case "settings":return settings();
+ case "login":return loginPage();
+ case "companies":return companies(id);
+ case "mock":return plans.includes(plans[id])?begin(plans[id].order.flatMap(x=>sample(poolFor(x),3)),plans[id].name+" mock",{exam:true,timed:true}):companies();
+ case "assessment":return assessment();
+ case "assess":return begin(skills.flatMap(s=>sample(poolFor(s),3)),"Placement assessment",{exam:true,assessment:true});
+ case "games":return games();
+ case "district":return districts.includes(id)?district(id):games();
+ case "final":case "boss":{
+  const boss=route==="boss";
+  if(!districts.includes(id)||!(boss?poolFor(id).some(correct)&&data.best[gameIds[districts.indexOf(id)]]>0:data.boss[id]))return games();
+  return begin(sample(id==="tech"?scenarios:poolFor(id),boss?3:10),skillTitle(id)+(boss?" boss":" final"),{exam:true,district:id,boss,timed:boss});
+ }
+ case "game":return window.arcade.render(id,{best:data.best,esc,finish(game,score,max,difficulty){
+  data.best[game]=Math.max(data.best[game]||0,percent(score,max));
+  data.days[day()]=true;
+  const seconds=Math.round((Date.now()-gameStart)/1000),gameId="game-"+game+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,6);
+  data.history.push({kind:"game",eventId:gameId,title:game+" · "+difficulty,score:percent(score,max),seconds,date:day(),skills:[]});
+  analytics.recordEvent(data,"game_activity",null,{game,difficulty},Date.now(),seconds,gameId);
+  save();
+ }})+link("games","Back to Metropolis");
+ default:return home();
+ }
+}
+let gameStart;
+function render(focus=true){
+ clearInterval(timer);run=null;
+ const [route,id,...params]=location.hash.slice(1).split("/");
+ if(route==="resume"){location.replace("#lesson/"+currentLesson().id);return}
+ const active=Object.keys(activeMap).find(k=>activeMap[k].split(" ").includes(route))||"home";
+ document.documentElement.dataset.theme=dataTheme();
+ document.documentElement.classList.toggle("large",data.large);
+ gameStart=Date.now();
+ const body=routeBody(route,id,params);
+ root.innerHTML=window.renderHeader(active,streak(),name(),!!cloudSession)+'<main tabindex="-1"><div id="warning" role="alert" '+(store.blocked?'':'hidden')+'>Storage unavailable or unreadable. Changes are temporary. Check Settings for backup recovery.</div>'+(active==="home"?body:'<article class="study">'+body+'</article>')+'</main>';
+ root.removeAttribute("inert");
+ root.removeAttribute("aria-busy");
+ completeStartup();
+ window.mountHomeScene?.(root);
+ if(focus) focusMain();
+}
+function focusMain(){
+ root.querySelector("main").focus({preventScroll:true});
+ window.scrollTo(0,0);
+}
+
+const field=id=>document.getElementById(id);
+function notice(message){field("notice").textContent=message}
+async function authRequest(action){
+ authActionBusy=true;cloudMessage="Working…";render(false);
+ try{await action()}
+ catch(error){const message=String(error?.message||"");cloudMessage=message.startsWith("Enter ")||message.includes("not configured")?message:"Could not complete that request. Check your connection, provider setup, and verification code."}
+ finally{authActionBusy=false;render(false)}
+}
+function replaceProgress(fn){
+ try{data=fn();if(cloudSyncEnabled)save();render();notice("Learning data updated.")}
+ catch(e){notice("Could not update data. "+e.message)}
+}
+root.addEventListener("submit",async e=>{
+ if(e.target.id==="custom"){
+  e.preventDefault();
+  location.hash=["set",...["subject","difficulty","count","pace"].map(id=>field(id).value)].join("/");
+ }
+ if(e.target.id==="focus-setup"){
+  e.preventDefault();
+  const goal=field("focus-goal").value.trim();
+  if(analytics.startFocus(data,field("focus-subject").value,goal)){
+   save();activeSubject=field("focus-subject").value;render(false);
+  }
+ }
+ if(e.target.id==="account-phone-send"){
+  e.preventDefault();const phone=field("account-phone").value;
+  await authRequest(async()=>{cloudPhoneToVerify=await window.evaluatrixAuth.sendPhoneCode(phone);cloudPhoneLink=false;cloudMessage="We sent a sign-in code if this number can receive messages."});
+ }
+ if(e.target.id==="account-phone-link"){
+  e.preventDefault();const phone=field("account-phone").value;
+  await authRequest(async()=>{cloudPhoneToVerify=await window.evaluatrixAuth.sendPhoneLink(phone);cloudPhoneLink=true;cloudMessage="Enter the code sent to verify and link this number."});
+ }
+ if(e.target.id==="account-phone-code"){
+  e.preventDefault();const code=field("account-code").value,phone=cloudPhoneToVerify,linking=cloudPhoneLink;
+  await authRequest(async()=>{
+   const session=linking?await window.evaluatrixAuth.verifyPhoneLink(phone,code):await window.evaluatrixAuth.verifyPhoneCode(phone,code);
+   cloudPhoneToVerify="";cloudPhoneLink=false;await loadAccountSession(session);cloudMessage=cloudChoice?cloudMessage:"Phone verified. Account progress is ready.";
+  });
+ }
+ if(e.target.id==="account-delete-form"){
+  e.preventDefault();const confirmation=field("account-delete-confirm").value.trim();
+  if(confirmation!=="DELETE"){cloudMessage="Type DELETE to confirm account deletion.";render(false);return}
+  if(!confirm("Permanently delete this Evaluatrix account and its cloud progress? The copy on this device will remain."))return;
+  authActionBusy=true;cloudMessage="Deleting your account…";render(false);
+  try{await window.evaluatrixAuth.deleteAccount(confirmation);await window.evaluatrixAuth.clearLocalSession();cloudSession=null;cloudSyncEnabled=false;cloudChoice=null;cloudMessage="Your account and synced progress were deleted. This device’s copy remains."}
+  catch(error){cloudMessage="Could not delete the account. Check the connection and try again."}
+  finally{authActionBusy=false;render(false)}
+  return;
+ }
+});
+root.addEventListener("change",async e=>{
+ const el=e.target;
+ if(el.id==="topic")location.hash="interview/"+el.value;
+ if(el.dataset.check){data.checks[el.dataset.check]=el.checked;save()}
+ if(el.id==="import"&&el.files[0]){
+  const file=el.files[0];
+  try{
+   if(file.size>2000000)throw Error();
+   const obj=JSON.parse(await file.text());
+   if(!Object.hasOwn(obj,"answers")||!Object.hasOwn(obj,"notes"))throw Error();
+   const clean=store.validate(obj);
+   if(el.isConnected&&confirm("Replace this browser’s Hub progress with this file?"))replaceProgress(()=>store.replace(clean));
+  }catch{if(el.isConnected)notice("Choose a valid Evaluatrix Hub backup under 2 MB.")}
+  el.value="";
+ }
+});
+root.addEventListener("input",e=>{
+ if(e.target.id==="draft"){data.notes[current]=e.target.value;save()}
+ if(["search","filter"].includes(e.target.id)){
+  const query=field("search").value.trim().toLowerCase(),level=field("filter").value;
+  root.querySelectorAll(".catalog").forEach(s=>{
+   const rows=[...s.querySelectorAll("[data-level]")];
+   rows.forEach(r=>r.hidden=!!((level&&level!==r.dataset.level)||!(s.querySelector("h2").textContent+" "+r.textContent).toLowerCase().includes(query)));
+   s.hidden=rows.every(r=>r.hidden);
+  });
+  field("empty").hidden=!!root.querySelector(".catalog:not([hidden])");
+ }
+});
+root.addEventListener("pointerdown",noteInteraction,{passive:true});
+root.addEventListener("keydown",noteInteraction);
+root.addEventListener("input",noteInteraction);
+root.addEventListener("change",noteInteraction);
+root.addEventListener("focusin",noteInteraction);
+root.addEventListener("scroll",noteInteraction,{capture:true,passive:true});
+root.addEventListener("keydown",e=>{
+ const target=e.target.closest("[data-subject-select]");
+ if(target&&(e.key==="Enter"||e.key===" ")){
+  e.preventDefault();selectedProfileSubject=target.dataset.subjectSelect;render(false);
+  root.querySelector('.subject-legend[data-subject-select="'+selectedProfileSubject+'"]')?.focus();
+ }
+});
+root.addEventListener("click",e=>{
+ const a=e.target.closest("a");
+ if(a&&a.hash===location.hash&&a.hash){e.preventDefault();render();return}
+ const subjectTarget=e.target.closest("[data-subject-select]");
+ if(subjectTarget){selectedProfileSubject=subjectTarget.dataset.subjectSelect;render(false);root.querySelector('.subject-legend[data-subject-select="'+selectedProfileSubject+'"]')?.focus();return}
+ const b=e.target.closest("button");
+ if(!b||b.disabled)return;
+ const has=k=>b.hasAttribute("data-"+k);
+ if(has("account-google")){authRequest(async()=>{await window.evaluatrixAuth.signInGoogle();cloudMessage="Continue with Google, then return to Evaluatrix."});return}
+ if(has("account-link-google")){authRequest(async()=>{await window.evaluatrixAuth.linkGoogle();cloudMessage="Continue with Google to link it to this account."});return}
+ if(has("account-signout")){clearTimeout(cloudSaveTimer);authRequest(async()=>{if(cloudSyncEnabled){const saved=await window.evaluatrixAuth.saveProgress(data);if(saved.conflict)cloudMessage="A newer account copy exists. Your device copy is still safe."}await window.evaluatrixAuth.signOut();cloudSession=null;cloudSyncEnabled=false;cloudChoice=null;cloudPhoneToVerify="";cloudMessage="Signed out. Your progress remains on this device."});return}
+ if(has("account-change-phone")){cloudPhoneToVerify="";cloudPhoneLink=false;cloudMessage="";render(false);return}
+ if(has("cloud-choice")){chooseCloudCopy(b.dataset.cloudChoice);return}
+ if(has("calendar-month")){
+  const current=new Date().getFullYear()*12+new Date().getMonth();
+  calendarMonth=Math.max(0,Math.min(current,calendarMonth+Number(b.dataset.calendarMonth)));
+  const year=Math.floor(calendarMonth/12),month=calendarMonth%12,last=new Date(year,month+1,0).getDate();
+  const selectedDate=new Date(calendarSelectedDay*86400000),sameMonth=selectedDate.getUTCFullYear()===year&&selectedDate.getUTCMonth()===month;
+  if(!sameMonth)calendarSelectedDay=Date.UTC(year,month,Math.min(1,last))/86400000;
+  render(false);root.querySelector('[data-calendar-month="'+b.dataset.calendarMonth+'"]')?.focus();return;
+ }
+ if(has("calendar-day")){
+  calendarSelectedDay=Number(b.dataset.calendarDay);render(false);root.querySelector('[data-calendar-day="'+calendarSelectedDay+'"]').focus();return;
+ }
+ if(has("analytics-range")){
+  analyticsRange=Number(b.dataset.analyticsRange);
+  render(false);
+  return;
+ }
+ if(has("focus")){
+  const action=b.dataset.focus;
+  if(action==="pause")analytics.pauseFocus(data);
+  if(action==="resume")analytics.resumeFocus(data);
+  if(action==="reset")analytics.resetFocus(data);
+  if(action==="break")analytics.startBreak(data);
+  if(action==="rate")analytics.rateFocus(data,Number(field("focus-rating").value));
+  save();render(false);return;
+ }
+ if(has("settings")){
+  data.name=field("nickname").value.trim();data.large=field("large").checked;data.theme=field("theme").value;
+  save();render();notice(store.blocked?"Temporary preferences applied.":"Preferences saved.");
+ }
+ if(has("export")){
+  const a=document.createElement("a");a.download="evaluatrix.json";
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"}));a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+ }
+ if(has("clear")&&confirm(cloudSyncEnabled?"Reset synced learning progress and drafts on this account and this device? A local backup will remain.":"Reset learning progress and drafts? A local backup will remain."))replaceProgress(()=>store.replace({}));
+ if(has("restore")&&confirm("Restore the latest readable Hub backup?"))replaceProgress(store.restore);
+ if(has("frame")){
+  field("trace").innerHTML=trace(window.traces[location.hash.split("/")[1]],+b.dataset.frame);
+  field("trace").querySelector("button:last-of-type").focus();
+ }
+ if(has("daily")){
+  if(today!==day()){render();return}
+  const i=Number(b.dataset.daily);
+  data.daily[today]=i;
+  record(daily,i);
+  render(false);
+  const status=root.querySelector(".ev-daily [role=status]");
+  status.tabIndex=-1;status.focus();
+ }
+ if(!run)return;
+ if(has("choice"))answer(Number(b.dataset.choice));
+ if(has("solve"))answer(-2);
+ if(has("next")){
+  run.index++;run.choice=null;
+  root.querySelector("article").innerHTML=quiz();
+  root.querySelector("header").outerHTML=window.renderHeader(Object.keys(activeMap).find(k=>activeMap[k].split(" ").includes(location.hash.slice(1).split("/")[0]))||"practice",streak(),name(),!!cloudSession);
+  focusMain();
+ }
+});
+window.addEventListener("hashchange",()=>{
+ flushActivity();activeSubject=currentSubject();activeLastTick=Date.now();render();
+});
+document.addEventListener("visibilitychange",()=>{
+ if(document.visibilityState==="hidden"){
+  if(analytics.pauseFocus(data))save();
+  activeLastInteraction=0;
+ }
+ activeLastTick=Date.now();
+});
+window.addEventListener("beforeunload",()=>{
+ flushActivity();
+ if(analytics.pauseFocus(data))save();
+});
+if(analytics.tickFocus(data))save();
+setInterval(()=>{
+ const now=Date.now();
+ if(now-activeLastTick>=15000)flushActivity(now);
+ if(analytics.tickFocus(data))save();
+ const clock=field("focus-clock"),active=data.analytics.focus.active;
+ if(clock&&active){clock.textContent=String(Math.floor(analytics.currentRemaining(active,now)/60)).padStart(2,"0")+":"+String(analytics.currentRemaining(active,now)%60).padStart(2,"0")}
+},1000);
+async function bootAccount(){
+ const auth=window.evaluatrixAuth;
+ if(!auth?.configured){render(false);return}
+ try{
+  const session=await Promise.race([auth.getSession(),new Promise((_,reject)=>setTimeout(()=>reject(Error("Authentication check timed out")),4500))]);
+  await loadAccountSession(session);
+ }
+ catch{cloudMessage="Account services are temporarily unavailable. You can still use the local guest profile."}
+ render(false);
+ auth.client.auth.onAuthStateChange(event=>{
+  if(event==="SIGNED_OUT")setTimeout(()=>{cloudSession=null;cloudSyncEnabled=false;cloudChoice=null;cloudPhoneToVerify="";cloudMessage="Signed out. Your progress remains on this device.";render(false)},0);
+ });
+}
+bootAccount();
+})();
