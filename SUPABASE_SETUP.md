@@ -7,7 +7,7 @@ Evaluatrix keeps working as a local guest until a Supabase project is configured
 1. Create a Supabase project and copy the Project URL and publishable key from **Project Settings → API**.
 2. Add those public values to `supabase-config.js`.
 3. Apply `supabase/migrations/20261228000100_learner_progress.sql` in the Supabase SQL Editor.
-4. Set the deployed HTTPS origin as the Supabase **Site URL** and add that exact origin to the redirect URL allow list. Add your localhost origin separately for local development.
+4. This repository deploys to `https://harivasan068-art.github.io/Evaluatrix/`. Set the deployed HTTPS origin as the Supabase **Site URL** and allow the app URL `https://harivasan068-art.github.io/Evaluatrix/**` in the redirect URL list. Add your localhost origin separately for local development.
 
 ## 2. Enable Google sign-in
 
