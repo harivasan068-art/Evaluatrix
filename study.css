@@ -316,9 +316,7 @@ html[data-theme=dark] .account-delete-disclosure summary,html[data-theme=dark] .
 .account-form {display:grid;gap:8px;max-width:420px;padding-top:4px}
 .account-form label {margin:0!important;font-size:.85rem}
 .account-form input {width:100%;min-width:0;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:inherit;margin:0!important}
-.account-form select {width:auto;min-width:104px;max-width:128px;min-height:44px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:inherit;font-size:.9rem;margin:0!important;cursor:pointer}
-.account-form input:focus-visible,.account-form select:focus-visible {outline:3px solid var(--blue);outline-offset:2px}
-.auth-phone-row {display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:stretch}
+.account-form input:focus-visible {outline:3px solid var(--blue);outline-offset:2px}
 .account-form button {margin:2px 0!important}
 .account-form-actions,.account-choice>div {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .account-choice {display:grid;gap:8px;padding:14px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
@@ -353,8 +351,18 @@ html[data-theme=dark] .account-delete-disclosure summary,html[data-theme=dark] .
 @keyframes auth-spin {to{transform:rotate(360deg)}}
 .auth-divider {display:flex;align-items:center;gap:12px;color:var(--muted);font-size:.78rem}
 .auth-divider::before,.auth-divider::after {height:1px;flex:1;background:var(--line);content:""}
-.auth-form {max-width:none;padding:0}
-.auth-phone-submit {width:100%!important;justify-content:center!important;min-height:44px;margin:0!important}
+.auth-form {max-width:none;padding:0;gap:10px}
+.auth-label-row {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.auth-label-row label {margin:0!important}
+.auth-password-wrap {position:relative;display:flex;align-items:center}
+.auth-password-wrap input {padding-right:44px}
+.auth-password-toggle {position:absolute;right:6px;display:inline-flex!important;align-items:center;justify-content:center;width:36px!important;height:36px;min-height:36px!important;padding:0!important;margin:0!important;border:0!important;background:none!important;box-shadow:none!important;color:var(--muted);border-radius:6px;cursor:pointer}
+.auth-password-toggle:hover {color:var(--blue);background:var(--wash)!important}
+.auth-email-submit {width:100%!important;justify-content:center!important;min-height:46px;margin:4px 0 0!important}
+.auth-link-btn {display:inline-flex!important;align-items:center;padding:2px 4px!important;min-height:32px!important;margin:0!important;border:0!important;background:none!important;box-shadow:none!important;color:var(--blue);font-size:.82rem;font-weight:600;cursor:pointer;text-decoration:none}
+.auth-link-btn:hover {text-decoration:underline;text-underline-offset:3px}
+.auth-mode-switch,.auth-mode-row {margin:2px 0 0;text-align:center;color:var(--muted);font-size:.84rem}
+.auth-mode-row {display:flex;justify-content:center}
 .auth-signed-actions {display:flex;gap:10px;flex-wrap:wrap}
 .auth-signed-actions a,.auth-signout-btn {flex:1;justify-content:center;margin:0!important;min-height:44px}
 .auth-sms-note {margin:0;color:var(--muted);font-size:.8rem;line-height:1.45}

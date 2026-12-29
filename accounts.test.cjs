@@ -8,9 +8,10 @@ function boot(config={url:"",publishableKey:""},loc={origin:"https://evaluatrix.
   getSession:async()=>({data:{session:null},error:null}),
   signInWithOAuth:async value=>{calls.push(["oauth",value]);return {error:null}},
   linkIdentity:async value=>{calls.push(["link",value]);return {error:null}},
-  signInWithOtp:async value=>{calls.push(["otp",value]);return {error:null}},
-  verifyOtp:async value=>{calls.push(["verify",value]);return {data:{session:{user:{id:"synthetic"}}},error:null}},
-  updateUser:async value=>{calls.push(["update",value]);return {error:null}},
+  signInWithPassword:async value=>{calls.push(["password",value]);return {data:{session:{user:{id:"synthetic",email:value.email}}},error:null}},
+  signUp:async value=>{calls.push(["signup",value]);return {data:{session:null,user:{id:"synthetic",email:value.email}},error:null}},
+  resetPasswordForEmail:async(email,options)=>{calls.push(["reset",email,options]);return {error:null}},
+  updateUser:async value=>{calls.push(["update",value]);return {data:{user:{id:"synthetic"}},error:null}},
   signOut:async(...args)=>{calls.push(["signout",...args]);return {error:null}}
  }};
  const window={EVALUATRIX_SUPABASE:config,studyStore:{validate:value=>value},createEvaluatrixSupabaseClient:(...args)=>{calls.push(["create",...args]);return client}};
@@ -22,7 +23,7 @@ function boot(config={url:"",publishableKey:""},loc={origin:"https://evaluatrix.
 async function check(name,fn){await fn();console.log("PASS",name)}
 async function main(){
  await check("guest mode remains available until both public settings are present",async()=>{
-  const {api}=boot();assert.equal(api.configured,false);await assert.rejects(api.sendPhoneCode("9876543210","+91"),/not configured/);assert.equal(boot({url:"ftp://localhost/project",publishableKey:"public-test-key"}).api.configured,false);
+  const {api}=boot();assert.equal(api.configured,false);await assert.rejects(api.signInEmail("student@example.com","password123"),/not configured/);assert.equal(boot({url:"ftp://localhost/project",publishableKey:"public-test-key"}).api.configured,false);
  });
  await check("Google OAuth strips route hashes and uses PKCE",async()=>{
   const {api,calls}=boot({url:"https://project.supabase.co",publishableKey:"public-test-key"});
@@ -69,20 +70,32 @@ async function main(){
   assert.equal(errCb.api.consumeAuthCallback(),"User cancelled");
   assert.equal(errCb.replaced[0],"/Evaluatrix/");
  });
- await check("phone sign-in normalizes country codes, validates E.164, and requests SMS OTP",async()=>{
+ await check("email sign-in validates credentials and uses Supabase password auth",async()=>{
   const {api,calls}=boot({url:"https://project.supabase.co",publishableKey:"public-test-key"});
-  await assert.rejects(api.sendPhoneCode("555-0100",""),/country code/);
-  assert.equal(calls.some(call=>call[0]==="otp"),false);
-  assert.equal(await api.sendPhoneCode("98765 43210","+91"),"+919876543210");
-  assert.equal(await api.sendPhoneCode("07700 900123","+44"),"+447700900123");
-  assert.equal(await api.sendPhoneCode("+65 9123 4567","+91"),"+6591234567");
-  assert.equal(JSON.stringify(calls.find(call=>call[0]==="otp")[1].options),JSON.stringify({shouldCreateUser:true}));
+  await assert.rejects(api.signInEmail("not-an-email","secret12"),/valid email/);
+  await assert.rejects(api.signInEmail("student@example.com","123"),/at least 6/);
+  assert.equal(calls.some(call=>call[0]==="password"),false);
+  const session=await api.signInEmail(" Student@Example.com ","secret123");
+  assert.equal(session.user.email,"student@example.com");
+  assert.equal(JSON.stringify(calls.find(call=>call[0]==="password")[1]),JSON.stringify({email:"student@example.com",password:"secret123"}));
  });
- await check("phone OTP verification accepts valid and rejects malformed codes",async()=>{
-  const {api,calls}=boot({url:"https://project.supabase.co",publishableKey:"public-test-key"});await assert.rejects(api.verifyPhoneCode("+919876543210","123"),/verification code/);const session=await api.verifyPhoneCode("+919876543210","123456");assert.equal(session.user.id,"synthetic");assert.equal(JSON.stringify(calls.find(call=>call[0]==="verify")[1]),JSON.stringify({phone:"+919876543210",token:"123456",type:"sms"}));
+ await check("email sign-up validates password length and includes redirectTo",async()=>{
+  const {api,calls}=boot({url:"https://xhqdzwroyaocgplchvir.supabase.co",publishableKey:"public-test-key"},{origin:"https://harivasan068-art.github.io",pathname:"/Evaluatrix/",href:"https://harivasan068-art.github.io/Evaluatrix/#login",hash:"#login"});
+  await assert.rejects(api.signUpEmail("student@example.com","short"),/at least 8/);
+  const res=await api.signUpEmail("student@example.com","StrongPass123","Asha Rao");
+  assert.equal(res.needsConfirmation,true);
+  const call=calls.find(c=>c[0]==="signup")[1];
+  assert.equal(call.options.emailRedirectTo,"https://harivasan068-art.github.io/Evaluatrix/");
+  assert.equal(call.options.data.full_name,"Asha Rao");
  });
- await check("phone linking verifies the phone change on the current account",async()=>{
-  const {api,calls}=boot({url:"https://project.supabase.co",publishableKey:"public-test-key"});assert.equal(await api.sendPhoneLink("9876543210","+91"),"+919876543210");await api.verifyPhoneLink("+919876543210","654321");assert.equal(JSON.stringify(calls.find(call=>call[0]==="update")[1]),JSON.stringify({phone:"+919876543210"}));assert.equal(calls.find(call=>call[0]==="verify")[1].type,"phone_change");
+ await check("password reset and password update validate inputs cleanly",async()=>{
+  const {api,calls}=boot({url:"https://project.supabase.co",publishableKey:"public-test-key"});
+  await assert.rejects(api.resetPassword("bad"),/valid email/);
+  assert.equal(await api.resetPassword("student@example.com"),"student@example.com");
+  assert.equal(calls.find(c=>c[0]==="reset")[2].redirectTo,"https://evaluatrix.example/");
+  await assert.rejects(api.updatePassword("1234567"),/at least 8/);
+  await api.updatePassword("NewStrongPass99");
+  assert.equal(JSON.stringify(calls.find(c=>c[0]==="update")[1]),JSON.stringify({password:"NewStrongPass99"}));
  });
  await check("account deletion requires exact confirmation and invokes the server function",async()=>{
   const {api,calls}=boot({url:"https://project.supabase.co",publishableKey:"public-test-key"});await assert.rejects(api.deleteAccount("delete"),/Type DELETE/);assert.equal(calls.some(call=>call[0]==="invoke"),false);assert.equal(await api.deleteAccount("DELETE"),true);assert.equal(calls.find(call=>call[0]==="invoke")[1],"delete-account");

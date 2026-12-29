@@ -50,23 +50,8 @@ const poolFor=id=>id==="tech"?scenarios.slice(0,3):id==="hr"?scenarios.slice(3):
  pathFor(id).lessons.flatMap(l=>l.questions).concat(id==="quant"?bank.filter(q=>!q.topic&&q.category==="Quantitative Aptitude"):[]);
 const store=window.studyStore;
 let data=store.read();
-let cloudSession=null,cloudSyncEnabled=false,cloudChoice=null,cloudMessage="",cloudPhoneToVerify="",cloudPhoneLink=false,cloudCountryCode="+91",authActionBusy=false,cloudSaveTimer=0;
+let cloudSession=null,cloudSyncEnabled=false,cloudChoice=null,cloudMessage="",authMode="signin",authShowPassword=false,authEmailDraft="",authActionBusy=false,cloudSaveTimer=0;
 let profileEditing=false,profileNotice="",profileAvatarDraft=null,authLegalDoc="";
-const countryCodes=[
- ["+91","IN +91"],["+1","US/CA +1"],["+44","UK +44"],["+61","AU +61"],
- ["+65","SG +65"],["+971","AE +971"],["+49","DE +49"],["+81","JP +81"],
- ["+33","FR +33"],["+86","CN +86"],["","Other (+)"]
-];
-function phoneEntryForm(id,label,submitText,btnClass,extraClass=""){
- const opts=countryCodes.map(([v,t])=>'<option value="'+esc(v)+'"'+(cloudCountryCode===v?' selected':'')+'>'+esc(t)+'</option>').join("");
- const ph=cloudCountryCode?"Enter mobile number":"+Country code and number";
- return '<form id="'+id+'" class="account-form'+(extraClass?' '+extraClass:'')+'">'+
-  '<label for="account-phone">'+esc(label)+'</label>'+
-  '<div class="auth-phone-row"><select id="account-country" name="country" aria-label="Country code">'+opts+'</select>'+
-  '<input id="account-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="'+esc(ph)+'" required></div>'+
-  '<p class="auth-sms-note">Select a country code, or paste a full number starting with +.</p>'+
-  '<button class="'+btnClass+'" type="submit" '+(authActionBusy?'disabled':'')+'>'+esc(submitText)+'</button></form>';
-}
 function save(){
  if(!store.save(data))root.querySelector("#warning")?.removeAttribute("hidden");
  if(cloudSyncEnabled&&!authActionBusy){
@@ -380,7 +365,7 @@ function profileIdentityMeta(){
  const user=cloudSession?.user,identities=user?.identities||[],providers=new Set(identities.map(i=>i.provider));
  const email=user?.email||"";
  const emailVerified=!!(email&&(user.email_confirmed_at||user.confirmed_at||providers.has("google")));
- const linked=[providers.has("google")?"Google":null,user?.phone?"Phone":null].filter(Boolean);
+ const linked=[providers.has("google")?"Google":null,providers.has("email")?"Email":null,user?.phone?"Phone":null].filter(Boolean);
  const status=user?(linked.length?"Verified account · "+linked.join(" & "):"Signed in"):"Local guest profile";
  return {user,providers,email,emailVerified,linked,status};
 }
@@ -440,12 +425,12 @@ function progress(){
  const securityBlock=user?
   '<div class="account-settings-grid">'+
    '<div class="account-setting-item"><h3>Profile &amp; sync</h3><p>'+esc(cloudMessage||"Account progress syncs automatically when signed in.")+'</p>'+syncHtml+'<a class="row" href="#settings">Preferences &amp; data backup <span aria-hidden="true">→</span></a></div>'+
-   '<div class="account-setting-item"><h3>Account security</h3><p>Connected methods: '+esc(profileIdentityMeta().linked.join(" and ")||"Active session")+'</p>'+(!providers.has("google")?'<button class="row" type="button" data-account-link-google '+(authActionBusy?'disabled':'')+'>Link Google sign-in</button>':'<p class="account-linked">Google sign-in linked</p>')+(!user.phone?(cloudPhoneToVerify?'<form id="account-phone-code" class="account-form"><label for="account-code">Verification code for '+esc(cloudPhoneToVerify)+'</label><input id="account-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,8}" maxlength="8" required><div class="account-form-actions"><button class="cta" type="submit" '+(authActionBusy?'disabled':'')+'>Verify phone</button><button type="button" data-account-change-phone>Change number</button></div></form>':phoneEntryForm("account-phone-link","Link mobile number","Send verification code","row")):'<p class="account-linked">Phone verification linked</p>')+'</div>'+
+   '<div class="account-setting-item"><h3>Account security</h3><p>Connected methods: '+esc(profileIdentityMeta().linked.join(" and ")||"Active session")+'</p>'+(!providers.has("google")?'<button class="row" type="button" data-account-link-google '+(authActionBusy?'disabled':'')+'>Link Google sign-in</button>':'<p class="account-linked">Google sign-in linked</p>')+(user.email?'<p class="account-linked">Email account linked'+(emailVerified?' (verified)':'')+'</p><details class="account-delete-disclosure"><summary>Change password</summary><form id="account-password-form" class="account-form"><label for="account-new-password">New password</label><input id="account-new-password" name="password" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters" required><button class="row" type="submit" '+(authActionBusy?'disabled':'')+'>Update password</button></form></details>':'')+'</div>'+
    '<div class="account-setting-item"><h3>Privacy &amp; session</h3><p>Progress is isolated per user via Supabase Row Level Security. Signing out keeps your local study copy on this device.</p><div class="account-setting-actions"><button class="account-signout" type="button" data-account-signout '+(authActionBusy?'disabled':'')+'>Sign out</button></div><details class="account-delete-disclosure"><summary>Delete account</summary><div class="account-delete"><p>Permanently removes your Evaluatrix sign-in and cloud progress. Your local device copy stays here.</p><form id="account-delete-form"><label for="account-delete-confirm">Type DELETE to confirm</label><input id="account-delete-confirm" name="confirmation" autocomplete="off" required><button class="account-delete-button" type="submit" '+(authActionBusy?'disabled':'')+'>Delete account</button></form></div></details></div>'+
   '</div>':
   '<div class="account-settings-grid">'+
    '<div class="account-setting-item"><h3>Profile &amp; preferences</h3><p>Manage display theme, text size, JSON export, and local backup recovery.</p><a class="row" href="#settings">Open Preferences &amp; Data <span aria-hidden="true">→</span></a></div>'+
-   '<div class="account-setting-item"><h3>Account security</h3><p>'+(auth?.configured?'Sign in with Google or phone to sync progress across devices.':'Account sign-in is unavailable until Supabase is connected.')+'</p><a class="cta" href="#login">Sign in to Evaluatrix <span aria-hidden="true">→</span></a></div>'+
+   '<div class="account-setting-item"><h3>Account security</h3><p>'+(auth?.configured?'Sign in with Google or email & password to sync progress across devices.':'Account sign-in is unavailable until Supabase is connected.')+'</p><a class="cta" href="#login">Sign in to Evaluatrix <span aria-hidden="true">→</span></a></div>'+
    '<div class="account-setting-item"><h3>Privacy information</h3><p>Your answers, profile details, and learning activity are stored locally in this browser until you sign in to sync.</p></div>'+
   '</div>';
 
@@ -482,27 +467,58 @@ function loginPage(){
    '<div class="auth-legal-head"><h3 id="auth-legal-title">'+(authLegalDoc==="terms"?"Terms of Service":"Privacy Policy")+'</h3><button type="button" class="auth-legal-close" data-legal-close aria-label="Close">Close</button></div>'+
    (authLegalDoc==="terms"?
     '<p>Evaluatrix provides self-paced aptitude, reasoning, Python, verbal, and interview preparation material for educational practice. Placement readiness scores are study guidance and do not guarantee hiring outcomes. You are responsible for keeping your sign-in credentials secure and using the platform lawfully.</p>':
-    '<p>Your learning progress, notes, and analytics are stored locally in your browser. When you sign in with Google or phone verification via Supabase, synced progress is stored in your isolated user record protected by Row Level Security so only your authenticated account can read or update it. You can export or delete your account anytime from your Profile.</p>')+
+    '<p>Your learning progress, notes, and analytics are stored locally in your browser. When you sign in with Google or email via Supabase, synced progress is stored in your isolated user record protected by Row Level Security so only your authenticated account can read or update it. You can export or delete your account anytime from your Profile.</p>')+
   '</div>':'';
 
  const googleIcon='<svg class="auth-google-mark" aria-hidden="true" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.74 7.18l7.28 5.65c4.25-3.92 7.5-9.73 7.5-17.3Z"/><path fill="#FBBC05" d="M10.54 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.88.93 7.55 2.56 10.78l7.98-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.78l-7.28-5.65c-2.02 1.35-4.61 2.15-8.62 2.15-6.26 0-11.57-4.22-13.46-9.91l-7.98 6.19C6.51 43.62 14.62 48 24 48Z"/></svg>';
+ const eyeOpen='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="3"/></svg>';
+ const eyeClosed='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a16.8 16.8 0 0 1-3.3 4.3M6.6 6.6A17.2 17.2 0 0 0 2 12s3.5 7 10 7c1.9 0 3.6-.5 5-1.3"/></svg>';
  const spinner=authActionBusy?'<span class="auth-spinner" aria-hidden="true"></span>':'';
- const hasError=cloudMessage&&!authActionBusy&&(cloudMessage.startsWith("Could not")||cloudMessage.startsWith("Enter "));
+ const hasError=cloudMessage&&!authActionBusy&&/^(Could not|Enter |Incorrect |Confirm |An account |Password |Too many )/.test(cloudMessage);
  const statusBox=cloudMessage?'<p id="cloud-status" class="'+(hasError?'auth-error':'auth-status')+'" role="'+(hasError?'alert':'status')+'">'+esc(cloudMessage)+'</p>':'';
+
+ const headings={
+  signin:["Welcome Back","Continue your placement preparation journey."],
+  signup:["Create Account","Start syncing your placement preparation across devices."],
+  reset:["Reset Password","Enter your email address and we will send a password reset link."],
+  recovery:["Set New Password","Choose a strong password for your Evaluatrix account."]
+ };
+ const [heading,subtitle]=headings[authMode]||headings.signin;
 
  let methodContent="";
  if(!auth?.configured){
   methodContent='<p id="cloud-status" class="auth-status" role="status">'+esc(cloudMessage||"Supabase authentication is not configured for this environment yet.")+'</p><a class="cta auth-setup-link" href="#home">Continue as guest</a>';
+ }else if(authMode==="recovery"&&user){
+  methodContent=statusBox+
+   '<form id="auth-recovery-form" class="account-form auth-form">'+
+    '<label for="auth-new-password">New password</label>'+
+    '<div class="auth-password-wrap"><input id="auth-new-password" name="password" type="'+(authShowPassword?'text':'password')+'" autocomplete="new-password" minlength="8" placeholder="At least 8 characters" required><button type="button" class="auth-password-toggle" data-toggle-password aria-label="'+(authShowPassword?'Hide password':'Show password')+'" aria-pressed="'+(authShowPassword?'true':'false')+'">'+(authShowPassword?eyeClosed:eyeOpen)+'</button></div>'+
+    '<button class="cta auth-email-submit" type="submit" '+(authActionBusy?'disabled':'')+'>'+(authActionBusy?'Updating…':'Update password')+'</button>'+
+   '</form>';
  }else if(user){
   methodContent='<p class="auth-status" role="status">Signed in as <strong>'+esc(user.email||user.phone||"your Evaluatrix account")+'</strong>.</p><div class="auth-signed-actions"><a class="cta auth-setup-link" href="#progress">Open Student Profile</a><button type="button" class="auth-signout-btn" data-account-signout '+(authActionBusy?'disabled':'')+'>Sign out</button></div>';
+ }else if(authMode==="reset"){
+  methodContent=statusBox+
+   '<form id="auth-reset-form" class="account-form auth-form">'+
+    '<label for="auth-reset-email">Email address</label>'+
+    '<input id="auth-reset-email" name="email" type="email" autocomplete="email" value="'+esc(authEmailDraft)+'" placeholder="student@example.com" required>'+
+    '<button class="cta auth-email-submit" type="submit" '+(authActionBusy?'disabled':'')+'>'+(authActionBusy?'Sending link…':'Send reset link')+'</button>'+
+    '<div class="auth-mode-row"><button type="button" class="auth-link-btn" data-auth-mode="signin">Back to sign in</button></div>'+
+   '</form>';
  }else{
+  const isSignup=authMode==="signup";
   methodContent=statusBox+
    '<button class="auth-google" type="button" data-account-google '+(authActionBusy?'disabled':'')+'>'+spinner+googleIcon+'<span>'+(authActionBusy?'Connecting…':'Continue with Google')+'</span></button>'+
-   '<div class="auth-divider"><span>or sign in with phone</span></div>'+
-   (cloudPhoneToVerify?
-    '<form id="account-phone-code" class="account-form auth-form"><p class="auth-sms-note">Enter the verification code sent to <strong>'+esc(cloudPhoneToVerify)+'</strong>.</p><label for="account-code">Verification code</label><input id="account-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,8}" maxlength="8" placeholder="6-digit code" required><div class="account-form-actions"><button class="cta" type="submit" '+(authActionBusy?'disabled':'')+'>Verify and sign in</button><button type="button" data-account-change-phone>Use another number</button></div></form>':
-    phoneEntryForm("account-phone-send","Mobile number",authActionBusy?"Sending code…":"Send one-time SMS code","auth-phone-submit","auth-form"))+
-   '<p class="auth-sms-note">Sign in syncs your answers, active study time, and analytics securely.</p>';
+   '<div class="auth-divider"><span>or continue with email</span></div>'+
+   '<form id="auth-email-form" class="account-form auth-form">'+
+    (isSignup?'<label for="auth-name">Full name</label><input id="auth-name" name="fullName" type="text" autocomplete="name" maxlength="60" placeholder="Enter your full name">':'')+
+    '<label for="auth-email">Email address</label>'+
+    '<input id="auth-email" name="email" type="email" autocomplete="email" value="'+esc(authEmailDraft)+'" placeholder="student@example.com" required>'+
+    '<div class="auth-label-row"><label for="auth-password">Password</label>'+(!isSignup?'<button type="button" class="auth-link-btn" data-auth-mode="reset">Forgot password?</button>':'')+'</div>'+
+    '<div class="auth-password-wrap"><input id="auth-password" name="password" type="'+(authShowPassword?'text':'password')+'" autocomplete="'+(isSignup?'new-password':'current-password')+'" minlength="'+(isSignup?8:6)+'" placeholder="'+(isSignup?'At least 8 characters':'Enter your password')+'" required><button type="button" class="auth-password-toggle" data-toggle-password aria-label="'+(authShowPassword?'Hide password':'Show password')+'" aria-pressed="'+(authShowPassword?'true':'false')+'">'+(authShowPassword?eyeClosed:eyeOpen)+'</button></div>'+
+    '<button class="cta auth-email-submit" type="submit" '+(authActionBusy?'disabled':'')+'>'+(authActionBusy?(isSignup?'Creating account…':'Signing in…'):(isSignup?'Create Account':'Sign In'))+'</button>'+
+    '<p class="auth-mode-switch">'+(isSignup?'Already have an account? <button type="button" class="auth-link-btn" data-auth-mode="signin">Sign in</button>':'New to Evaluatrix? <button type="button" class="auth-link-btn" data-auth-mode="signup">Create an account</button>')+'</p>'+
+   '</form>';
  }
 
  const brandSvg='<svg class="auth-brand-mark" width="32" height="32" viewBox="0 0 38 38" aria-hidden="true"><path fill="#0a1c3b" d="M5 7h30l-6 7H13v3.5h14l-6 6h-8v3.5h15l6 7H5Z"/><path fill="#2864d8" d="M2 3h31l-6 7H10v4h15l-6 6h-9v4h16l6 7H2Z"/><path fill="#78bdff" d="M2 3l8 7v14l-8 7Z"/></svg>';
@@ -517,7 +533,7 @@ function loginPage(){
    '<ul class="auth-highlights"><li>Active learning time and topic mastery analytics</li><li>63 structured lessons and placement assessments</li><li>Private per-user sync protected by row-level security</li></ul>'+
   '</div>'+
   '<div class="auth-panel">'+
-   '<div class="auth-panel-head"><p class="eyebrow">EVALUATRIX</p><h1>Welcome Back</h1><p class="auth-subtitle">Continue your placement preparation journey.</p></div>'+
+   '<div class="auth-panel-head"><p class="eyebrow">EVALUATRIX</p><h1>'+heading+'</h1><p class="auth-subtitle">'+subtitle+'</p></div>'+
    methodContent+
    '<p class="auth-guest"><a href="#home">Continue as guest</a></p>'+
    '<footer class="auth-footer"><button type="button" data-legal="terms">Terms of Service</button><span aria-hidden="true">·</span><button type="button" data-legal="privacy">Privacy Policy</button></footer>'+
@@ -537,7 +553,7 @@ function stableData(value){
 function sameLearningData(a,b){return JSON.stringify(stableData(a))===JSON.stringify(stableData(b))}
 async function loadAccountSession(session){
  cloudSession=session||null;cloudSyncEnabled=false;cloudChoice=null;cloudMessage="";
- if(!session){cloudPhoneToVerify="";cloudPhoneLink=false;return}
+ if(!session){authShowPassword=false;return}
  try{
   const remote=await window.evaluatrixAuth.loadProgress(),localHas=hasLearningData();
   if(remote){
@@ -650,7 +666,7 @@ function notice(message){field("notice").textContent=message}
 async function authRequest(action){
  authActionBusy=true;cloudMessage="Working…";render(false);
  try{await action()}
- catch(error){const message=String(error?.message||"");cloudMessage=message.startsWith("Enter ")||message.includes("not configured")?message:"Could not complete that request. Check your connection, provider setup, and verification code."}
+ catch(error){const message=String(error?.message||"");cloudMessage=/^(Enter |Incorrect |Confirm |An account |Password |Too many )/.test(message)||message.includes("not configured")?message:"Could not complete that request. Check your connection and try again."}
  finally{authActionBusy=false;render(false)}
 }
 function replaceProgress(fn){
@@ -681,22 +697,55 @@ root.addEventListener("submit",async e=>{
   save();render(false);
   return;
  }
- if(e.target.id==="account-phone-send"){
-  e.preventDefault();const phone=field("account-phone").value,country=field("account-country")?.value??cloudCountryCode;
-  cloudCountryCode=country;
-  await authRequest(async()=>{cloudPhoneToVerify=await window.evaluatrixAuth.sendPhoneCode(phone,country);cloudPhoneLink=false;cloudMessage="We sent a sign-in code if this number can receive messages."});
+ if(e.target.id==="auth-email-form"){
+  e.preventDefault();
+  const email=field("auth-email")?.value||"",password=field("auth-password")?.value||"",fullName=field("auth-name")?.value||"";
+  authEmailDraft=email.trim();
+  if(authMode==="signup"){
+   await authRequest(async()=>{
+    const res=await window.evaluatrixAuth.signUpEmail(email,password,fullName);
+    if(res.session){
+     if(fullName.trim()&&!data.name){data.name=fullName.trim().slice(0,60);save()}
+     authMode="signin";authShowPassword=false;await loadAccountSession(res.session);cloudMessage=cloudChoice?cloudMessage:"Account created and signed in.";
+    }else{
+     authMode="signin";authShowPassword=false;cloudMessage="Account created. Check "+authEmailDraft+" for your confirmation link before signing in.";
+    }
+   });
+  }else{
+   await authRequest(async()=>{
+    const session=await window.evaluatrixAuth.signInEmail(email,password);
+    authShowPassword=false;await loadAccountSession(session);cloudMessage=cloudChoice?cloudMessage:"Signed in. Account progress is synced.";
+   });
+  }
+  return;
  }
- if(e.target.id==="account-phone-link"){
-  e.preventDefault();const phone=field("account-phone").value,country=field("account-country")?.value??cloudCountryCode;
-  cloudCountryCode=country;
-  await authRequest(async()=>{cloudPhoneToVerify=await window.evaluatrixAuth.sendPhoneLink(phone,country);cloudPhoneLink=true;cloudMessage="Enter the code sent to verify and link this number."});
- }
- if(e.target.id==="account-phone-code"){
-  e.preventDefault();const code=field("account-code").value,phone=cloudPhoneToVerify,linking=cloudPhoneLink;
+ if(e.target.id==="auth-reset-form"){
+  e.preventDefault();
+  const email=field("auth-reset-email")?.value||"";
+  authEmailDraft=email.trim();
   await authRequest(async()=>{
-   const session=linking?await window.evaluatrixAuth.verifyPhoneLink(phone,code):await window.evaluatrixAuth.verifyPhoneCode(phone,code);
-   cloudPhoneToVerify="";cloudPhoneLink=false;await loadAccountSession(session);cloudMessage=cloudChoice?cloudMessage:"Phone verified. Account progress is ready.";
+   const sentTo=await window.evaluatrixAuth.resetPassword(email);
+   authMode="signin";cloudMessage="Password reset link sent to "+sentTo+". Check your inbox.";
   });
+  return;
+ }
+ if(e.target.id==="auth-recovery-form"){
+  e.preventDefault();
+  const password=field("auth-new-password")?.value||"";
+  await authRequest(async()=>{
+   await window.evaluatrixAuth.updatePassword(password);
+   authMode="signin";authShowPassword=false;cloudMessage="Password updated. Your account is ready.";
+  });
+  return;
+ }
+ if(e.target.id==="account-password-form"){
+  e.preventDefault();
+  const password=field("account-new-password")?.value||"";
+  await authRequest(async()=>{
+   await window.evaluatrixAuth.updatePassword(password);
+   cloudMessage="Password updated.";
+  });
+  return;
  }
  if(e.target.id==="account-delete-form"){
   e.preventDefault();const confirmation=field("account-delete-confirm").value.trim();
@@ -713,12 +762,6 @@ root.addEventListener("change",async e=>{
  const el=e.target;
  if(el.id==="topic")location.hash="interview/"+el.value;
  if(el.dataset.check){data.checks[el.dataset.check]=el.checked;save()}
- if(el.id==="account-country"){
-  cloudCountryCode=el.value;
-  const phoneInput=field("account-phone");
-  if(phoneInput)phoneInput.placeholder=cloudCountryCode?"Enter mobile number":"+Country code and number";
-  return;
- }
  if(el.id==="profile-avatar-file"&&el.files[0]){
   const file=el.files[0];
   try{
@@ -753,6 +796,7 @@ root.addEventListener("change",async e=>{
  }
 });
 root.addEventListener("input",e=>{
+ if(e.target.id==="auth-email"||e.target.id==="auth-reset-email")authEmailDraft=e.target.value;
  if(e.target.id==="draft"){data.notes[current]=e.target.value;save()}
  if(["search","filter"].includes(e.target.id)){
   const query=field("search").value.trim().toLowerCase(),level=field("filter").value;
@@ -790,10 +834,17 @@ root.addEventListener("click",e=>{
  if(has("profile-avatar-clear")){profileAvatarDraft="";render(false);return}
  if(has("legal")){authLegalDoc=b.dataset.legal||"";render(false);return}
  if(has("legal-close")){authLegalDoc="";render(false);return}
+ if(has("auth-mode")){authMode=b.dataset.authMode||"signin";authShowPassword=false;cloudMessage="";render(false);(field("auth-email")||field("auth-reset-email")||field("auth-name"))?.focus();return}
+ if(has("toggle-password")){
+  const input=b.previousElementSibling,val=input?.value||"";
+  authShowPassword=!authShowPassword;render(false);
+  const next=root.querySelector("#auth-password,#auth-new-password");
+  if(next){next.value=val;next.focus()}
+  return;
+ }
  if(has("account-google")){authRequest(async()=>{await window.evaluatrixAuth.signInGoogle();cloudMessage="Continue with Google, then return to Evaluatrix."});return}
  if(has("account-link-google")){authRequest(async()=>{await window.evaluatrixAuth.linkGoogle();cloudMessage="Continue with Google to link it to this account."});return}
- if(has("account-signout")){clearTimeout(cloudSaveTimer);authRequest(async()=>{if(cloudSyncEnabled){const saved=await window.evaluatrixAuth.saveProgress(data);if(saved.conflict)cloudMessage="A newer account copy exists. Your device copy is still safe."}await window.evaluatrixAuth.signOut();cloudSession=null;cloudSyncEnabled=false;cloudChoice=null;cloudPhoneToVerify="";profileEditing=false;profileAvatarDraft=null;cloudMessage="Signed out. Your progress remains on this device.";if(location.hash!=="#login")location.hash="login"});return}
- if(has("account-change-phone")){cloudPhoneToVerify="";cloudPhoneLink=false;cloudMessage="";render(false);return}
+ if(has("account-signout")){clearTimeout(cloudSaveTimer);authRequest(async()=>{if(cloudSyncEnabled){const saved=await window.evaluatrixAuth.saveProgress(data);if(saved.conflict)cloudMessage="A newer account copy exists. Your device copy is still safe."}await window.evaluatrixAuth.signOut();cloudSession=null;cloudSyncEnabled=false;cloudChoice=null;authMode="signin";authShowPassword=false;profileEditing=false;profileAvatarDraft=null;cloudMessage="Signed out. Your progress remains on this device.";if(location.hash!=="#login")location.hash="login"});return}
  if(has("cloud-choice")){chooseCloudCopy(b.dataset.cloudChoice);return}
  if(has("calendar-month")){
   const current=new Date().getFullYear()*12+new Date().getMonth();
@@ -904,8 +955,12 @@ async function bootAccount(){
  finally{accountBootDone=true}
  render(false);
  auth.client.auth.onAuthStateChange((event,session)=>{
+  if(event==="PASSWORD_RECOVERY"&&session){
+   setTimeout(()=>{cloudSession=session;authMode="recovery";authShowPassword=false;cloudMessage="Enter a new password to complete your reset.";if(location.hash!=="#login")location.hash="login";render(false)},0);
+   return;
+  }
   if(event==="SIGNED_OUT"){
-   setTimeout(()=>{cloudSession=null;cloudSyncEnabled=false;cloudChoice=null;cloudPhoneToVerify="";cloudMessage="Signed out. Your progress remains on this device.";render(false)},0);
+   setTimeout(()=>{cloudSession=null;cloudSyncEnabled=false;cloudChoice=null;authMode="signin";authShowPassword=false;cloudMessage="Signed out. Your progress remains on this device.";render(false)},0);
   }else if(accountBootDone&&(event==="SIGNED_IN"||event==="TOKEN_REFRESHED"||event==="USER_UPDATED")&&session){
    setTimeout(async()=>{
     const prevUserId=cloudSession?.user?.id;

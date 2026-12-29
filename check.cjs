@@ -196,7 +196,9 @@ assert.match(questHtml,/<span id="dash-quick-dojo-label">Jump to Active District
  await click('[data-focus="resume"]');
  await click('[data-focus="reset"]');
  const focusMath=await p.evaluate(()=>{
-  const sample=window.studyStore.validate({}),api=window.activityAnalytics,now=Date.now();
+  const sample=window.studyStore.validate({}),api=window.activityAnalytics,d=new Date();
+  d.setHours(10,0,0,0);
+  const now=d.getTime();
   api.startFocus(sample,'python','Trace a loop',now);
   api.pauseFocus(sample,now+30000);
   const paused=api.currentRemaining(sample.analytics.focus.active,now+30000);

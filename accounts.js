@@ -78,14 +78,15 @@
       return errorMessage?String(errorMessage).replace(/\s+/g," ").trim().slice(0,200):"";
     }catch{return ""}
   };
-  const e164=phone=>typeof phone==="string"&&/^\+[1-9]\d{7,14}$/.test(phone.trim());
-  const normalizePhone=(phone,countryCode)=>{
-    const clean=String(phone||"").trim().replace(/[\s().-]/g,"");
-    if(!clean)return "";
-    if(clean.startsWith("+"))return clean;
-    const code=String(countryCode||"").trim();
-    if(!/^\+[1-9]\d{0,3}$/.test(code))return clean;
-    return code+clean.replace(/^0+/,"");
+  const validEmail=email=>typeof email==="string"&&/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
+  const friendlyAuthError=(error,fallback)=>{
+    const msg=String(error?.message||"");
+    if(/invalid login credentials/i.test(msg))return Error("Incorrect email address or password. Try again or reset your password.");
+    if(/email not confirmed/i.test(msg))return Error("Confirm your email address from the link sent to your inbox before signing in.");
+    if(/user already registered/i.test(msg))return Error("An account with this email already exists. Try signing in instead.");
+    if(/password should be at least|weak password/i.test(msg))return Error("Enter a password with at least 8 characters.");
+    if(/rate limit|too many requests|over_email_send_rate_limit/i.test(msg))return Error("Too many attempts. Wait a moment and try again.");
+    return Error(fallback||"Could not complete that request. Check your connection and try again.");
   };
   async function getSession(){
     if(!client)return null;
@@ -99,45 +100,49 @@
     const {error}=await client.auth.signInWithOAuth({provider:"google",options:{redirectTo:redirectUrl(),queryParams:{prompt:"select_account"}}});
     if(error)throw error;
   }
-  async function sendPhoneCode(phone,countryCode){
+  async function signInEmail(email,password){
     if(!client)throw Error("Account sign-in is not configured yet. Add your Supabase project URL and publishable key first.");
-    const value=normalizePhone(phone,countryCode);
-    if(!e164(value))throw Error("Select your country code or enter your mobile number starting with +.");
-    const {error}=await client.auth.signInWithOtp({phone:value,options:{shouldCreateUser:true}});
-    if(error)throw error;
+    const value=String(email||"").trim().toLowerCase(),pass=String(password||"");
+    if(!validEmail(value))throw Error("Enter a valid email address.");
+    if(pass.length<6)throw Error("Enter your password (at least 6 characters).");
+    const {data,error}=await client.auth.signInWithPassword({email:value,password:pass});
+    if(error)throw friendlyAuthError(error,"Could not sign in with email and password.");
+    return data.session;
+  }
+  async function signUpEmail(email,password,fullName){
+    if(!client)throw Error("Account sign-in is not configured yet. Add your Supabase project URL and publishable key first.");
+    const value=String(email||"").trim().toLowerCase(),pass=String(password||""),name=String(fullName||"").trim().slice(0,60);
+    if(!validEmail(value))throw Error("Enter a valid email address.");
+    if(pass.length<8)throw Error("Enter a password with at least 8 characters.");
+    rememberReturnRoute();
+    const options={emailRedirectTo:redirectUrl()};
+    if(name)options.data={full_name:name};
+    const {data,error}=await client.auth.signUp({email:value,password:pass,options});
+    if(error)throw friendlyAuthError(error,"Could not create your account. Try again.");
+    return {session:data?.session||null,user:data?.user||null,needsConfirmation:!data?.session};
+  }
+  async function resetPassword(email){
+    if(!client)throw Error("Account sign-in is not configured yet. Add your Supabase project URL and publishable key first.");
+    const value=String(email||"").trim().toLowerCase();
+    if(!validEmail(value))throw Error("Enter a valid email address to reset your password.");
+    rememberReturnRoute();
+    const {error}=await client.auth.resetPasswordForEmail(value,{redirectTo:redirectUrl()});
+    if(error)throw friendlyAuthError(error,"Could not send a password reset email.");
     return value;
+  }
+  async function updatePassword(password){
+    if(!client)throw Error("Supabase is not configured.");
+    const pass=String(password||"");
+    if(pass.length<8)throw Error("Enter a new password with at least 8 characters.");
+    const {data,error}=await client.auth.updateUser({password:pass});
+    if(error)throw friendlyAuthError(error,"Could not update your password.");
+    return data?.user||null;
   }
   async function linkGoogle(){
     if(!client)throw Error("Supabase is not configured.");
     rememberReturnRoute();
     const {error}=await client.auth.linkIdentity({provider:"google",options:{redirectTo:redirectUrl(),queryParams:{prompt:"select_account"}}});
     if(error)throw error;
-  }
-  async function sendPhoneLink(phone,countryCode){
-    if(!client)throw Error("Supabase is not configured.");
-    const value=normalizePhone(phone,countryCode);
-    if(!e164(value))throw Error("Select your country code or enter your mobile number starting with +.");
-    const {error}=await client.auth.updateUser({phone:value});
-    if(error)throw error;
-    return value;
-  }
-  async function verifyPhoneLink(phone,token){
-    if(!client)throw Error("Supabase is not configured.");
-    const value=String(phone||"").trim(),code=String(token||"").trim();
-    if(!e164(value))throw Error("Enter a valid phone number with country code.");
-    if(!/^\d{6,8}$/.test(code))throw Error("Enter the verification code from your text message.");
-    const {error}=await client.auth.verifyOtp({phone:value,token:code,type:"phone_change"});
-    if(error)throw error;
-    return getSession();
-  }
-  async function verifyPhoneCode(phone,token){
-    if(!client)throw Error("Account sign-in is not configured yet. Add your Supabase project URL and publishable key first.");
-    const value=String(phone||"").trim(),code=String(token||"").trim();
-    if(!e164(value))throw Error("Enter a valid phone number with country code.");
-    if(!/^\d{6,8}$/.test(code))throw Error("Enter the verification code from your text message.");
-    const {data,error}=await client.auth.verifyOtp({phone:value,token:code,type:"sms"});
-    if(error)throw error;
-    return data.session;
   }
   async function signOut(){
     if(!client)return;
@@ -186,5 +191,5 @@
     revision=Number(data.revision);
     return {conflict:false,revision,updatedAt:data.updated_at};
   }
-  window.evaluatrixAuth=Object.freeze({configured,client,redirectUrl,hasAuthCallbackParams,consumeAuthCallback,consumeReturnHash,getSession,signInGoogle,linkGoogle,sendPhoneCode,verifyPhoneCode,sendPhoneLink,verifyPhoneLink,signOut,clearLocalSession,deleteAccount,loadProgress,createProgress,saveProgress});
+  window.evaluatrixAuth=Object.freeze({configured,client,redirectUrl,hasAuthCallbackParams,consumeAuthCallback,consumeReturnHash,getSession,signInGoogle,linkGoogle,signInEmail,signUpEmail,resetPassword,updatePassword,signOut,clearLocalSession,deleteAccount,loadProgress,createProgress,saveProgress});
 })();
