@@ -18,7 +18,8 @@
     assessment: "M9 3h6v3H9ZM5 5h4m6 0h4v16H5V5Zm4 8 2 2 4-4",
     daily: "M14 2 4 14h7l-1 8 10-12h-7Z",
     trophy: "M7 4h10v5a5 5 0 0 1-10 0V4Zm-3 2h3m10 0h3a2 2 0 0 1 0 4h-3M4 6a2 2 0 0 0 0 4h3m5 4v5m-4 2h8",
-    review: "M4 12a8 8 0 1 1 2.3 5.7M4 17v-5h5"
+    review: "M4 12a8 8 0 1 1 2.3 5.7M4 17v-5h5",
+    login: "M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"
   };
   const pathsArtwork = [
     "M6 2h12q2 0 2 2v16q0 2-2 2H6q-2 0-2-2V4q0-2 2-2ZM8 7h8M8 11h.2M12 11h.2M16 11h.2M8 14.5h.2M12 14.5h.2M16 14.5V18M8 18h.2M12 18h.2",
@@ -65,7 +66,7 @@
         <a class="ev-profile" href="${signedIn?'#progress':'#login'}">${avatar}<span><bdi>${esc(name)}</bdi><small>${signedIn?'Student profile':'Sign in or create account'}</small></span>${chevron}</a>
       </div>
       ${brand}
-      <div class="ev-location">${iconTile(chapters[active]?.[1] || chapters.home[1])}${esc(chapters[active]?.[0] || "Home")}</div>
+      <div class="ev-location">${iconTile(chapters[active]?.[1] || (active==="login"?extraIcons.login:chapters.home[1]))}${esc(chapters[active]?.[0] || (active==="login"?"Sign in":"Home"))}</div>
       <a class="${streakClasses}" href="#progress" aria-label="${esc(streak)} day streak">
         <span class="ev-streak-emblem" aria-hidden="true">
           <span class="ev-streak-aura"></span>
