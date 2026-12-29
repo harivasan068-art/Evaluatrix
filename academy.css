@@ -181,14 +181,10 @@ html[data-theme=dark] .ev-streak.is-lit .ev-streak-copy strong {color:#ffc966}
 .ev-scene {position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
 .ev-hero-stage {position:absolute;inset:-8px -10px -8px 0;transform-origin:68% 58%;transition:transform .28s cubic-bezier(.22,.61,.36,1);will-change:transform}
 .ev-hero-media,.ev-hero-img {display:block;width:100%;height:100%}
-.ev-hero-img {object-fit:cover;object-position:76% 58%}
-.ev-hero-ambient {position:absolute;inset:0;background:radial-gradient(ellipse at 70% 62%,rgba(255,209,138,.14),transparent 46%);mix-blend-mode:screen;opacity:.55;pointer-events:none}
-.ev-hero-sheen {position:absolute;inset:0;background:linear-gradient(115deg,transparent 48%,rgba(168,213,255,.11) 56%,transparent 64%);opacity:.4;pointer-events:none}
-.ev-hero-scrim {position:absolute;inset:0;background:linear-gradient(90deg,#0a1931 0%,#0b1c38 26%,rgba(11,28,56,.78) 41%,rgba(11,28,56,.18) 56%,transparent 68%),linear-gradient(180deg,rgba(10,25,49,.35) 0%,transparent 28%,transparent 82%,rgba(10,25,49,.32) 100%)}
-.ev-lesson-object {position:absolute;left:37%;bottom:10px;width:118px;height:86px;z-index:2;pointer-events:none;perspective:680px}
-.ev-object-shadow {position:absolute;left:16px;right:14px;bottom:4px;height:14px;border-radius:50%;background:#020814b3;filter:blur(7px)}
-.ev-tablet-svg {display:block;width:100%;height:100%;filter:drop-shadow(0 8px 14px rgba(3,10,24,.55));transition:transform .3s cubic-bezier(.22,.61,.36,1)}
-.ev-hero:hover .ev-tablet-svg,.ev-hero:focus-within .ev-tablet-svg {transform:translateY(-3px) rotate(-1.2deg)}
+.ev-hero-img {object-fit:cover;object-position:74% 68%}
+.ev-hero-ambient {position:absolute;inset:0;background:radial-gradient(ellipse at 79% 46%,rgba(255,209,138,.16),transparent 42%);mix-blend-mode:screen;opacity:.55;pointer-events:none}
+.ev-hero-sheen {position:absolute;inset:0;background:linear-gradient(115deg,transparent 50%,rgba(168,213,255,.08) 58%,transparent 66%);opacity:.38;pointer-events:none}
+.ev-hero-scrim {position:absolute;inset:0;background:linear-gradient(90deg,#0a1931 0%,#0b1c38 30%,rgba(11,28,56,.72) 44%,rgba(11,28,56,.12) 56%,transparent 68%),linear-gradient(180deg,rgba(10,25,49,.32) 0%,transparent 26%,transparent 84%,rgba(10,25,49,.28) 100%)}
 .ev-label {font-size:.75rem;text-transform:uppercase;letter-spacing:.1em;font-weight:650;color:#b2d0ff}
 .ev-hero h2 {font-size:1.625rem;margin:16px 0 7px}
 .ev-hero p {color:#d8e6fb;margin-bottom:24px}
@@ -285,13 +281,12 @@ html[data-theme=dark] .ev-streak.is-lit .ev-streak-copy strong {color:#ffc966}
   .ev-hero-copy {max-width:100%}
   .ev-hero h2 {font-size:1.3125rem}
   .ev-hero-stage {inset:auto 0 0 0;height:74%}
-  .ev-hero-img {object-position:62% 70%}
+  .ev-hero-img {object-position:68% 72%}
   .ev-hero-scrim {background:linear-gradient(180deg,#0a1931 0%,#0b1c38 20%,rgba(11,28,56,.62) 44%,transparent 76%)}
-  .ev-lesson-object {display:none}
   .ev-head {flex-wrap:wrap}
 }
 @media(hover:none),(prefers-reduced-motion:reduce) {
-  .ev-hero:hover .ev-tablet-svg,.ev-hero:focus-within .ev-tablet-svg {transform:none}
+  .ev-path:hover,.ev-path:hover .ev-icon {transform:none}
 }
 
 /* Shared dimensional language: upper-left highlights, quiet navy extrusion. */
@@ -311,20 +306,17 @@ html[data-theme=dark] .ev-streak.is-lit .ev-streak-copy strong {color:#ffc966}
 .ev-avatar {box-shadow:inset 0 1px 0 #fff5,0 2px 0 var(--tile-lip),0 4px 8px #19385e12}
 .ev-hero {--scene-x:0px;--scene-y:0px;--scene-rx:0deg;--scene-ry:0deg}
 .ev-hero-stage {transform:perspective(1000px) scale(1.02) translate3d(calc(var(--scene-x) * .5),calc(var(--scene-y) * .45),0) rotateX(calc(var(--scene-rx) * .4)) rotateY(calc(var(--scene-ry) * .4))}
-.ev-lesson-object {transform:perspective(680px) translate3d(calc(var(--scene-x) * 1.4),calc(var(--scene-y) * 1.25),0) rotateX(var(--scene-rx)) rotateY(var(--scene-ry))}
 .ev-hero.is-scene-visible .ev-hero-ambient {animation:academy-ambient-pulse 9s ease-in-out infinite}
 .ev-hero.is-scene-visible .ev-hero-sheen {animation:academy-glass-sheen 13s ease-in-out infinite}
-.ev-hero.is-scene-visible .ev-lesson-object {animation:academy-tablet-drift 7.5s ease-in-out infinite}
 @keyframes academy-ambient-pulse {0%,100%{opacity:.45}50%{opacity:.82}}
 @keyframes academy-glass-sheen {0%,100%{opacity:.22;transform:translateX(-3%)}50%{opacity:.52;transform:translateX(3%)}}
-@keyframes academy-tablet-drift {0%,100%{translate:0 0;rotate:0deg}50%{translate:0 -5px;rotate:1.1deg}}
-@media(max-width:740px) {.ev-lesson-object {transform:scale(.76);transform-origin:left bottom}.ev-hero-stage {transform:none}}
-@media(hover:none) {.ev-path:hover,.ev-path:hover .ev-icon {transform:none;box-shadow:none}.ev-hero.is-scene-visible .ev-lesson-object {animation:none}}
+@media(max-width:740px) {.ev-hero-stage {transform:none}}
+@media(hover:none) {.ev-path:hover,.ev-path:hover .ev-icon {transform:none;box-shadow:none}}
 @media(prefers-reduced-motion:reduce) {
- .ev-nav-icon,.ev-path,.ev-icon,.ev-hero-stage,.ev-tablet-svg,.ev-streak,.ev-streak-emblem,.ev-streak-flame {transition:none!important;will-change:auto!important}
- .ev-hero.is-scene-visible .ev-hero-ambient,.ev-hero.is-scene-visible .ev-hero-sheen,.ev-hero.is-scene-visible .ev-lesson-object,
+ .ev-nav-icon,.ev-path,.ev-icon,.ev-hero-stage,.ev-streak,.ev-streak-emblem,.ev-streak-flame {transition:none!important;will-change:auto!important}
+ .ev-hero.is-scene-visible .ev-hero-ambient,.ev-hero.is-scene-visible .ev-hero-sheen,
  .ev-streak-aura,.ev-flame-body,.ev-flame-core,.ev-flame-shadow,.ev-streak.is-flaring .ev-streak-flame {animation:none!important}
- .ev-hero-stage,.ev-lesson-object,.ev-streak.is-burning .ev-streak-flame,.ev-streak.is-flaring .ev-streak-flame {transform:none!important}
+ .ev-hero-stage,.ev-streak.is-burning .ev-streak-flame,.ev-streak.is-flaring .ev-streak-flame {transform:none!important}
 }
 
 /* Branded startup screen */

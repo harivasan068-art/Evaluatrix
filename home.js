@@ -118,47 +118,15 @@
     });
   }
 
-  // Photorealistic 3D Evaluatrix Learning Academy hero visualization + refined 3D learning tablet.
+  // University library reading hall hero visualization (16:9 WebP + JPEG fallback).
   const campus = `<div class="ev-hero-stage">
     <picture class="ev-hero-media">
       <source srcset="assets/academy-hero.webp" type="image/webp">
-      <img class="ev-hero-img" src="assets/academy-hero.jpg" width="1600" height="1000" alt="" decoding="async" fetchpriority="high">
+      <img class="ev-hero-img" src="assets/academy-hero.jpg" width="1600" height="900" alt="" decoding="async" fetchpriority="high">
     </picture>
     <span class="ev-hero-ambient" aria-hidden="true"></span>
     <span class="ev-hero-sheen" aria-hidden="true"></span>
     <span class="ev-hero-scrim" aria-hidden="true"></span>
-  </div>`;
-
-  const tablet = `<div class="ev-lesson-object" aria-hidden="true">
-    <span class="ev-object-shadow"></span>
-    <svg class="ev-tablet-svg" viewBox="0 0 140 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <linearGradient id="ev-tab-chassis" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#c9d9ee"/><stop offset="50%" stop-color="#7c96bd"/><stop offset="100%" stop-color="#354d73"/>
-        </linearGradient>
-        <linearGradient id="ev-tab-screen" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#193563"/><stop offset="100%" stop-color="#0c1c38"/>
-        </linearGradient>
-        <linearGradient id="ev-tab-glass" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#ffffff" stop-opacity=".22"/><stop offset="45%" stop-color="#ffffff" stop-opacity=".04"/><stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
-        </linearGradient>
-      </defs>
-      <!-- Extruded aluminium & navy chassis depth -->
-      <path d="M16 49 L76 23 L126 48 L66 77 Z" fill="#0b1830" opacity=".65"/>
-      <path d="M16 43 L66 71 L66 76 L16 48 Z" fill="#46628c"/>
-      <path d="M66 71 L126 43 L126 48 L66 76 Z" fill="#23385c"/>
-      <!-- Chamfered top bezel -->
-      <path d="M16 43 L76 17 L126 43 L66 71 Z" fill="url(#ev-tab-chassis)" stroke="#e4efff" stroke-opacity=".55" stroke-width=".8"/>
-      <!-- Recessed dark glass screen -->
-      <path d="M23 43 L75 20.5 L118 42.8 L66 66.5 Z" fill="url(#ev-tab-screen)" stroke="#4c74b5" stroke-opacity=".5" stroke-width=".7"/>
-      <!-- Minimal architectural UI content on glass display -->
-      <path d="M40 43 L72 29" stroke="#85b7ff" stroke-width="2.4" stroke-linecap="round" stroke-opacity=".85"/>
-      <path d="M47 47 L78 33.5" stroke="#c7defa" stroke-width="1.8" stroke-linecap="round" stroke-opacity=".55"/>
-      <path d="M54 51 L74 42.2" stroke="#f2b85c" stroke-width="2" stroke-linecap="round" stroke-opacity=".9"/>
-      <path d="M62 55 L92 42" stroke="#537bb8" stroke-width="1.6" stroke-linecap="round" stroke-opacity=".5"/>
-      <!-- Specular glass reflection -->
-      <path d="M23 43 L75 20.5 L94 30.3 L41 52.8 Z" fill="url(#ev-tab-glass)"/>
-    </svg>
   </div>`;
 
   function pathCard({id,title,total,done},i) {
@@ -202,7 +170,6 @@
           </div>
           <div class="ev-scene" aria-hidden="true">
             ${campus}
-            ${tablet}
           </div>
         </section>
         ${challenge(daily,answer)}
