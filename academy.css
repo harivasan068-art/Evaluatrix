@@ -333,7 +333,7 @@ html[data-theme=dark] .ev-streak.is-lit .ev-streak-copy strong {color:#ffc966}
 .startup-card {width:min(100%,440px);padding:clamp(28px,5vw,48px);display:flex;flex-direction:column;align-items:center;text-align:center;background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:0 2px 0 var(--card-lip),0 24px 56px rgba(23,43,77,.11);animation:startup-arrive .5s cubic-bezier(.2,.7,.2,1) both}
 .startup-mark {width:48px;height:48px;filter:drop-shadow(1px 3px 0 #0a1e3d)}
 .startup-kicker {margin:18px 0 4px;color:var(--blue);font-size:.72rem;font-weight:700;letter-spacing:.13em;text-transform:uppercase}
-.startup-card h1 {margin:0;color:var(--ink);font-size:clamp(2rem,7vw,2.55rem);font-weight:750;letter-spacing:-.055em;line-height:1.12}
+.startup-card .startup-title {margin:0;color:var(--ink);font-size:clamp(2rem,7vw,2.55rem);font-weight:750;letter-spacing:-.055em;line-height:1.12}
 .startup-tagline {margin:10px 0 24px;color:var(--muted);font-size:1rem}
 .startup-progress {position:relative;width:min(100%,220px);height:4px;overflow:hidden;border-radius:4px;background:var(--line)}
 .startup-progress span {position:absolute;inset:0 auto 0 -42%;width:42%;border-radius:inherit;background:var(--blue);animation:startup-travel 1.25s ease-in-out infinite}

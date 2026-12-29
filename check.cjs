@@ -35,7 +35,7 @@ assert.match(questHtml,/<span id="dash-quick-dojo-label">Jump to Active District
  await fit();
  await click('[href="#quiz/percentages"]');
  await click('[data-choice="0"]');
- await p.waitForSelector('[role=status]');
+ await p.waitForSelector('article [role=status]');
  await p.reload();
  await p.goto(url+'#progress');
  await click('[href="#review"]');

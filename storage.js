@@ -3,6 +3,8 @@ window.studyStore = (() => {
  const key="evaluatrix.study.v1", backup=key+".backup";
  const record=x=>x!==null && typeof x==="object" && !Array.isArray(x);
  const text=x=>typeof x==="string" && x.length<=3000;
+ const shortText=x=>typeof x==="string" && x.length<=120;
+ const safeAvatar=x=>typeof x==="string" && (x===""||(x.length<=48000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x)));
  const score=n=>Number.isInteger(n)&&n>=0&&n<=100;
  const subjects=["quant","logic","python","verbal","cs","ai"];
  const count=n=>Number.isInteger(n)&&n>=0&&n<=1000000;
@@ -77,6 +79,12 @@ window.studyStore = (() => {
    if(obj[k]!==undefined&&!text(obj[k]))throw Error("Invalid "+k);
    out[k]=obj[k]||"";
   }
+  for(const k of ["college","department","academicYear"]){
+   if(obj[k]!==undefined&&!shortText(obj[k]))throw Error("Invalid "+k);
+   out[k]=obj[k]||"";
+  }
+  if(obj.avatar!==undefined&&!safeAvatar(obj.avatar))throw Error("Invalid avatar");
+  out.avatar=obj.avatar||"";
   out.large=obj.large===true;
   out.history=obj.history===undefined?[]:obj.history;
   if(!Array.isArray(out.history)||out.history.some(h=>!record(h)||!text(h.title)||!score(h.score)||!Number.isFinite(h.seconds)||!Number.isInteger(h.date)||!Array.isArray(h.skills)||h.skills.some(x=>!score(x))||h.kind!==undefined&&!["quiz","game"].includes(h.kind)))throw Error("Invalid history");

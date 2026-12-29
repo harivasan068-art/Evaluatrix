@@ -145,15 +145,18 @@
   const after=days?today()-days+1:0;
   return data.history.filter(item=>!isGameHistory(item)&&(!days||item.date>=after)).slice(-60);
  }
- function interactiveSubjectChart(data,range=30,selected="quant"){
-  const totals=sum(data,range===0?null:range),values=totals.subjects,total=Object.values(values).reduce((a,b)=>a+b,0),radius=44,circ=2*Math.PI*radius;
-  const after=range?today()-range+1:0;
-  const stats=subjects.map(subject=>{
+ function subjectStatsList(data,range=30){
+  const totals=sum(data,range===0?null:range),values=totals.subjects,total=Object.values(values).reduce((a,b)=>a+b,0),after=range?today()-range+1:0;
+  const stats=subjects.map((subject,i)=>{
    const seconds=values[subject.id],attempted=totals.subjectAttempts[subject.id]||0,correct=totals.subjectCorrect[subject.id]||0;
    const quizAttempts=totals.subjectQuizAttempts[subject.id]||0,quizCorrect=totals.subjectQuizCorrect[subject.id]||0;
    const legacyLessons=Object.entries(data.analytics.lessons).filter(([id,date])=>(!range||date>=after)&&id.startsWith(subject.id+"-")).length;
-   return {...subject,seconds,percent:total?Math.round(seconds/total*100):0,lessons:legacyLessons,attempted,accuracy:quizAttempts>=3?Math.round(quizCorrect/quizAttempts*100):null,quizAttempts};
+   return {...subject,color:colors[i],seconds,percent:total?Math.round(seconds/total*100):0,lessons:legacyLessons,attempted,correct,accuracy:quizAttempts>=3?Math.round(quizCorrect/quizAttempts*100):null,quizAttempts};
   });
+  return {stats,total,totals};
+ }
+ function interactiveSubjectChart(data,range=30,selected="quant"){
+  const {stats,total}=subjectStatsList(data,range),radius=44,circ=2*Math.PI*radius;
   let offset=0;
   const circles=total?stats.map((subject,i)=>{
    const length=total?circ*subject.seconds/total:0,start=offset;offset+=length;
@@ -161,7 +164,12 @@
    return '<circle class="donut-segment'+(selected===subject.id?' is-active':'')+'" cx="60" cy="60" r="44" fill="none" stroke="'+colors[i]+'" stroke-width="'+(selected===subject.id?18:14)+'" stroke-dasharray="'+length.toFixed(2)+' '+(circ-length).toFixed(2)+'" stroke-dashoffset="'+(-start).toFixed(2)+'" transform="rotate(-90 60 60)" role="button" tabindex="0" data-subject-select="'+subject.id+'" aria-pressed="'+(selected===subject.id)+'" aria-label="'+esc(tooltip)+'"><title>'+esc(tooltip)+'</title></circle>';
   }).join(""):'<circle class="donut-track" cx="60" cy="60" r="44" fill="none" stroke-width="14" aria-hidden="true"/>';
   const legend=stats.map((subject,i)=>'<li><button class="subject-legend'+(selected===subject.id?' is-active':'')+'" type="button" data-subject-select="'+subject.id+'" aria-pressed="'+(selected===subject.id)+'"><span class="legend-dot" style="--legend:'+colors[i]+'"></span><span class="legend-copy"><span class="legend-primary"><span class="legend-name">'+esc(subject.name)+'</span><b>'+subject.percent+'% · '+formatTime(subject.seconds)+'</b></span><small>'+subject.lessons+' lessons · '+subject.attempted+' questions · Quiz accuracy: '+(subject.accuracy===null?'not enough data':subject.accuracy+'%')+'</small></span></button></li>').join("");
-  return '<section class="analytics-panel subject-distribution"><h3>Subject learning time</h3><p class="chart-note">Learning activity and academic performance are measured separately.</p><div class="subject-chart"><div class="donut-stage"><svg viewBox="0 0 120 120" role="group" aria-label="Interactive subject learning time chart"><circle class="donut-well" cx="60" cy="60" r="53" aria-hidden="true"/><circle class="donut-track" cx="60" cy="60" r="44" fill="none" stroke-width="14" aria-hidden="true"/>'+circles+'<circle class="donut-hub" cx="60" cy="60" r="32" aria-hidden="true"/><text x="60" y="59" text-anchor="middle" class="donut-total">'+esc(total<60?Math.floor(total)+"s":total<3600?Math.floor(total/60)+"m":(total/3600).toFixed(1)+"h")+'</text><text x="60" y="72" text-anchor="middle" class="donut-unit">total time</text></svg></div><ul>'+legend+'</ul></div>'+(total?'':'<p class="analytics-empty">Your subject distribution will appear after you study or complete a focus session.</p>')+'</section>';
+  return '<section class="analytics-panel subject-distribution"><h3>Subject learning time</h3><p class="chart-note">Active learning time and quiz accuracy are tracked separately.</p><div class="subject-chart"><div class="donut-stage"><svg viewBox="0 0 120 120" role="group" aria-label="Interactive subject learning time chart"><circle class="donut-well" cx="60" cy="60" r="53" aria-hidden="true"/><circle class="donut-track" cx="60" cy="60" r="44" fill="none" stroke-width="14" aria-hidden="true"/>'+circles+'<circle class="donut-hub" cx="60" cy="60" r="32" aria-hidden="true"/><text x="60" y="59" text-anchor="middle" class="donut-total">'+esc(total<60?Math.floor(total)+"s":total<3600?Math.floor(total/60)+"m":(total/3600).toFixed(1)+"h")+'</text><text x="60" y="72" text-anchor="middle" class="donut-unit">total time</text></svg></div><ul>'+legend+'</ul></div>'+(total?'':'<p class="analytics-empty">No learning activity recorded in this period yet. Start a lesson or focus session to see your distribution.</p>')+'</section>';
+ }
+ function selectedSubjectCard(data,range=30,selected="quant"){
+  const {stats,total}=subjectStatsList(data,range);
+  const s=stats.find(item=>item.id===selected)||stats[0];
+  return '<section class="analytics-panel selected-subject-panel" aria-live="polite"><div class="selected-subject-head"><span class="legend-dot" style="--legend:'+s.color+'"></span><h3>'+esc(s.name)+'</h3><span class="selected-subject-share">'+(total?s.percent+'% of period':'0% share')+'</span></div><dl class="selected-subject-metrics"><div><dt>Active learning time</dt><dd>'+formatTime(s.seconds)+'</dd></div><div><dt>Lessons completed</dt><dd>'+s.lessons+'</dd></div><div><dt>Questions attempted</dt><dd>'+s.attempted+'</dd></div><div><dt>Quiz accuracy</dt><dd>'+(s.accuracy===null?'Not enough data':s.accuracy+'%')+'</dd></div></dl></section>';
  }
  function accuracyChart(data,days){
   const entries=quizHistory(data,days);
@@ -217,13 +225,23 @@
   return '<section class="analytics-panel"><h3>Strengths &amp; areas to improve</h3><div class="strength-grid"><div><span>Strongest recorded subject</span><b>'+esc(strongest.name)+' · '+strongest.accuracy+'%</b><small>'+strongest.attempted+' latest answers</small></div>'+
    (needs?'<div><span>More practice may help</span><b>'+esc(needs.name)+' · '+needs.accuracy+'%</b><small>'+needs.attempted+' latest answers</small></div>':'<div><span>Improvement area</span><b>No low-accuracy subject yet</b><small>Based on subjects with at least three answers.</small></div>')+'</div></section>';
  }
- function profile(data,info,range=30,selectedSubject="quant",reviewCount=0){
+ function profile(data,info,range=30,selectedSubject="quant",reviewCount=0,accountCtx=null){
   const totals=range===0?sum(data,null):sum(data,range);
-  const current=data.analytics.focus.active;
-  return '<header class="progress-intro"><div><p class="eyebrow">A record of your practice</p><h1>My Learning Analytics</h1><p>See where your time goes, track quiz accuracy and choose a useful next step.</p></div><div class="progress-actions"><a class="cta" href="#review">Review mistakes · '+reviewCount+'</a><a class="row" href="#assessment">Placement assessment</a></div></header><p class="analytics-footnote">Activity is stored only in this browser. Active study time is estimated from recent interaction and does not measure attention.</p><div class="analytics-range" aria-label="Analytics time range">'+[[7,"Last 7 days"],[30,"Last 30 days"],[0,"All time"]].map(([days,label])=>'<button type="button" data-analytics-range="'+days+'" aria-pressed="'+(range===days)+'">'+label+'</button>').join("")+'</div>'+ 
-   '<div class="activity-stats analytics-overview"><div><span>Estimated study time</span><b>'+formatTime(totals.seconds)+'</b></div><div><span>Questions tracked</span><b>'+totals.attempted+'</b></div><div><span>Focus sessions</span><b>'+totals.focusSessions+'</b></div><div><span>Current lessons complete</span><b>'+info.completed+' / '+info.total+'</b></div></div>'+ 
-   '<div class="analytics-two">'+interactiveSubjectChart(data,range,selectedSubject)+accuracyChart(data,range||null)+'</div>'+strengths(info)+insights(info,data)+'<section class="analytics-panel"><h3>Topic completion</h3><div class="topic-progress-list">'+info.pathStats.map(item=>'<div><span>'+esc(item.name)+'</span><progress aria-label="'+esc(item.name)+' completion" max="'+item.total+'" value="'+item.completed+'"></progress><b>'+item.completed+' / '+item.total+'</b></div>').join("")+'</div></section>'+ 
-   '<section class="analytics-panel"><h3>Focus history</h3>'+(data.analytics.focus.sessions.length?'<ol class="focus-history">'+data.analytics.focus.sessions.slice(-12).reverse().map(session=>'<li><time>'+esc(labelDay(session.day))+'</time><span>'+esc(subjects.find(s=>s.id===session.subject)?.name||session.subject)+'</span><span>'+formatTime(session.seconds)+'</span><b>'+(session.rating?session.rating+' / 5':'Not rated')+'</b></li>').join("")+'</ol>':'<p class="analytics-empty">Completed focus sessions will appear here.</p>')+'</section><p class="analytics-footnote">Accuracy history includes recorded practice results. Earlier lesson answers do not provide reliable historical timing or attempt counts.</p>';
+  const streakDays=Number.isInteger(info.streak)?info.streak:activityStreak(data);
+  const overviewCards='<section class="profile-section" aria-labelledby="overview-heading"><div class="profile-section-head"><div><p class="eyebrow">Learning overview</p><h2 id="overview-heading">Activity summary</h2></div><div class="progress-actions"><a class="cta" href="#review">Review mistakes · '+reviewCount+'</a><a class="row" href="#assessment">Placement assessment</a></div></div>'+
+   '<div class="profile-overview-grid">'+
+    '<div class="overview-card"><span>Total active learning time</span><strong>'+formatTime(totals.seconds)+'</strong><small>'+(totals.seconds?'Recorded from active study':'No active time recorded yet')+'</small></div>'+
+    '<div class="overview-card"><span>Lessons completed</span><strong>'+info.completed+' / '+info.total+'</strong><small>'+info.completed+' of '+info.total+' lessons completed</small></div>'+
+    '<div class="overview-card"><span>Questions attempted</span><strong>'+totals.attempted+'</strong><small>'+(totals.attempted?totals.correct+' answered correctly':'Try practice sets to track accuracy')+'</small></div>'+
+    '<div class="overview-card"><span>Current learning streak</span><strong>'+streakDays+' '+(streakDays===1?'day':'days')+'</strong><small>'+(streakDays?'Consecutive active days':'Complete a lesson today to start')+'</small></div>'+
+   '</div></section>';
+
+  const distributionSection='<section class="profile-section" aria-labelledby="analytics-title"><div class="profile-section-head"><div><p class="eyebrow">My learning distribution</p><h2 id="analytics-title">My Learning Analytics</h2></div><div class="analytics-range" aria-label="Analytics time range">'+[[7,"7 days"],[30,"30 days"],[0,"All time"]].map(([days,label])=>'<button type="button" data-analytics-range="'+days+'" aria-pressed="'+(range===days)+'">'+label+'</button>').join("")+'</div></div>'+
+   '<div class="analytics-two">'+interactiveSubjectChart(data,range,selectedSubject)+'<div class="analytics-right-col">'+selectedSubjectCard(data,range,selectedSubject)+accuracyChart(data,range||null)+'</div></div>'+
+   (info.pathStats?.length?'<section class="analytics-panel topic-panel"><h3>Path completion</h3><div class="topic-progress-list">'+info.pathStats.map(item=>'<div><span>'+esc(item.name)+'</span><progress aria-label="'+esc(item.name)+' completion" max="'+item.total+'" value="'+item.completed+'"></progress><b>'+item.completed+' / '+item.total+'</b></div>').join("")+'</div></section>':'')+'</section>';
+
+  if(!accountCtx)return overviewCards+distributionSection;
+  return accountCtx.headerHtml+accountCtx.personalInfoHtml+overviewCards+distributionSection+accountCtx.accountHtml;
  }
  function focusPage(data){
   const active=data.analytics.focus.active,session=active?.phase==="complete"?data.analytics.focus.sessions.find(item=>item.id===active.id):null;

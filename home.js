@@ -62,7 +62,7 @@
         <div class="ev-sidehead">${brand}<button type="button" class="ev-menu" aria-label="Close navigation" popovertarget="ev-side" popovertargetaction="hide">${glyph("M5 5l14 14M5 19 19 5")}</button></div>
         <nav aria-label="Main">${Object.entries(chapters).map(([route,[title,icon]]) =>
           `<a href="#${route}" ${route===active?'aria-current="page"':''}>${iconTile(icon)}${title}</a>`).join("")}</nav>
-        <a class="ev-profile" href="${signedIn?'#settings':'#login'}">${avatar}<span><bdi>${esc(name)}</bdi><small>${signedIn?'Account settings':'Sign in or create account'}</small></span>${chevron}</a>
+        <a class="ev-profile" href="${signedIn?'#progress':'#login'}">${avatar}<span><bdi>${esc(name)}</bdi><small>${signedIn?'Student profile':'Sign in or create account'}</small></span>${chevron}</a>
       </div>
       ${brand}
       <div class="ev-location">${iconTile(chapters[active]?.[1] || chapters.home[1])}${esc(chapters[active]?.[0] || "Home")}</div>
@@ -97,7 +97,7 @@
         </span>
         <span class="ev-streak-copy"><strong>${esc(streak)}</strong> <span>day streak</span></span>
       </a>
-      <a class="ev-user" href="${signedIn?'#settings':'#login'}" aria-label="${signedIn?'Account settings':'Sign in or create account'}">${signedIn?avatar:'<span class="ev-user-label">Sign in</span>'}</a>
+      <a class="ev-user" href="${signedIn?'#progress':'#login'}" aria-label="${signedIn?'Student profile':'Sign in or create account'}">${signedIn?avatar:'<span class="ev-user-label">Sign in</span>'}</a>
     </header>`;
   };
 

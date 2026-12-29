@@ -1,6 +1,11 @@
 (() => {
   "use strict";
   const config=window.EVALUATRIX_SUPABASE||{};
+  const PRODUCTION_ORIGIN="https://harivasan068-art.github.io";
+  const PRODUCTION_BASE_PATH="/Evaluatrix/";
+  const PRODUCTION_REDIRECT_URL=PRODUCTION_ORIGIN+PRODUCTION_BASE_PATH;
+  const RETURN_HASH_KEY="evaluatrix.oauth.returnHash";
+  const OAUTH_QUERY_PARAMS=["code","flow_id","state","error","error_code","error_description"];
   const validUrl=value=>{
     try{const url=new URL(value),local=["localhost","127.0.0.1"].includes(url.hostname);return (url.protocol==="https:"||(url.protocol==="http:"&&local))&&url.hostname!==""&&!url.username&&!url.password}
     catch{return false}
@@ -8,7 +13,71 @@
   const configured=typeof window.createEvaluatrixSupabaseClient==="function"&&validUrl(config.url)&&typeof config.publishableKey==="string"&&config.publishableKey.trim().length>0;
   const client=configured?window.createEvaluatrixSupabaseClient(config.url,config.publishableKey,{auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true,flowType:"pkce"}}):null;
   let revision=null;
-  const redirectUrl=()=>{const url=new URL(location.href);url.search="";return url.toString()};
+  const redirectUrl=()=>{
+    if(typeof location==="undefined")return PRODUCTION_REDIRECT_URL;
+    const url=new URL(location.href);
+    if(url.origin===PRODUCTION_ORIGIN&&(url.pathname==="/Evaluatrix"||url.pathname.startsWith(PRODUCTION_BASE_PATH))){
+      return PRODUCTION_REDIRECT_URL;
+    }
+    url.search="";
+    url.hash="";
+    if(url.pathname.endsWith("/index.html")){
+      url.pathname=url.pathname.slice(0,-"index.html".length);
+    }else if(!url.pathname.endsWith("/")&&!url.pathname.split("/").pop().includes(".")){
+      url.pathname+="/";
+    }
+    return url.toString();
+  };
+  const rememberReturnRoute=()=>{
+    try{
+      if(typeof sessionStorage==="undefined"||typeof location==="undefined")return;
+      const hash=location.hash||"";
+      if(/^#[a-z0-9/_-]+$/i.test(hash))sessionStorage.setItem(RETURN_HASH_KEY,hash);
+      else sessionStorage.removeItem(RETURN_HASH_KEY);
+    }catch{}
+  };
+  const consumeReturnHash=()=>{
+    try{
+      if(typeof sessionStorage==="undefined")return "";
+      const hash=sessionStorage.getItem(RETURN_HASH_KEY)||"";
+      sessionStorage.removeItem(RETURN_HASH_KEY);
+      return /^#[a-z0-9/_-]+$/i.test(hash)?hash:"";
+    }catch{return ""}
+  };
+  const hasAuthCallbackParams=()=>{
+    if(typeof location==="undefined")return false;
+    try{
+      const url=new URL(location.href);
+      if(["code","error","error_description"].some(key=>url.searchParams.has(key)))return true;
+      const hash=url.hash.startsWith("#")?url.hash.slice(1):"";
+      if(hash.includes("=")&&/(^|&)(access_token|refresh_token|error|error_description)=/.test(hash)){
+        return true;
+      }
+      return false;
+    }catch{return false}
+  };
+  const consumeAuthCallback=()=>{
+    if(typeof location==="undefined")return "";
+    try{
+      const url=new URL(location.href);
+      let errorMessage=url.searchParams.get("error_description")||url.searchParams.get("error")||"";
+      let changed=false;
+      for(const key of OAUTH_QUERY_PARAMS){
+        if(url.searchParams.has(key)){url.searchParams.delete(key);changed=true}
+      }
+      const rawHash=url.hash.startsWith("#")?url.hash.slice(1):"";
+      if(rawHash.includes("=")&&/(^|&)(access_token|refresh_token|expires_in|token_type|provider_token|error|error_code|error_description)=/.test(rawHash)){
+        const hashParams=new URLSearchParams(rawHash);
+        if(!errorMessage)errorMessage=hashParams.get("error_description")||hashParams.get("error")||"";
+        url.hash="";
+        changed=true;
+      }
+      if(changed&&typeof history!=="undefined"&&typeof history.replaceState==="function"){
+        history.replaceState(history.state,"",url.pathname+url.search+url.hash);
+      }
+      return errorMessage?String(errorMessage).replace(/\s+/g," ").trim().slice(0,200):"";
+    }catch{return ""}
+  };
   const e164=phone=>typeof phone==="string"&&/^\+[1-9]\d{7,14}$/.test(phone.trim());
   async function getSession(){
     if(!client)return null;
@@ -18,6 +87,7 @@
   }
   async function signInGoogle(){
     if(!client)throw Error("Account sign-in is not configured yet. Add your Supabase project URL and publishable key first.");
+    rememberReturnRoute();
     const {error}=await client.auth.signInWithOAuth({provider:"google",options:{redirectTo:redirectUrl(),queryParams:{prompt:"select_account"}}});
     if(error)throw error;
   }
@@ -31,6 +101,7 @@
   }
   async function linkGoogle(){
     if(!client)throw Error("Supabase is not configured.");
+    rememberReturnRoute();
     const {error}=await client.auth.linkIdentity({provider:"google",options:{redirectTo:redirectUrl(),queryParams:{prompt:"select_account"}}});
     if(error)throw error;
   }
@@ -107,5 +178,5 @@
     revision=Number(data.revision);
     return {conflict:false,revision,updatedAt:data.updated_at};
   }
-  window.evaluatrixAuth=Object.freeze({configured,client,getSession,signInGoogle,linkGoogle,sendPhoneCode,verifyPhoneCode,sendPhoneLink,verifyPhoneLink,signOut,clearLocalSession,deleteAccount,loadProgress,createProgress,saveProgress});
+  window.evaluatrixAuth=Object.freeze({configured,client,redirectUrl,hasAuthCallbackParams,consumeAuthCallback,consumeReturnHash,getSession,signInGoogle,linkGoogle,sendPhoneCode,verifyPhoneCode,sendPhoneLink,verifyPhoneLink,signOut,clearLocalSession,deleteAccount,loadProgress,createProgress,saveProgress});
 })();
