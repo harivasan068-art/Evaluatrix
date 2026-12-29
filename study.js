@@ -50,8 +50,23 @@ const poolFor=id=>id==="tech"?scenarios.slice(0,3):id==="hr"?scenarios.slice(3):
  pathFor(id).lessons.flatMap(l=>l.questions).concat(id==="quant"?bank.filter(q=>!q.topic&&q.category==="Quantitative Aptitude"):[]);
 const store=window.studyStore;
 let data=store.read();
-let cloudSession=null,cloudSyncEnabled=false,cloudChoice=null,cloudMessage="",cloudPhoneToVerify="",cloudPhoneLink=false,authActionBusy=false,cloudSaveTimer=0;
+let cloudSession=null,cloudSyncEnabled=false,cloudChoice=null,cloudMessage="",cloudPhoneToVerify="",cloudPhoneLink=false,cloudCountryCode="+91",authActionBusy=false,cloudSaveTimer=0;
 let profileEditing=false,profileNotice="",profileAvatarDraft=null,authLegalDoc="";
+const countryCodes=[
+ ["+91","IN +91"],["+1","US/CA +1"],["+44","UK +44"],["+61","AU +61"],
+ ["+65","SG +65"],["+971","AE +971"],["+49","DE +49"],["+81","JP +81"],
+ ["+33","FR +33"],["+86","CN +86"],["","Other (+)"]
+];
+function phoneEntryForm(id,label,submitText,btnClass,extraClass=""){
+ const opts=countryCodes.map(([v,t])=>'<option value="'+esc(v)+'"'+(cloudCountryCode===v?' selected':'')+'>'+esc(t)+'</option>').join("");
+ const ph=cloudCountryCode?"Enter mobile number":"+Country code and number";
+ return '<form id="'+id+'" class="account-form'+(extraClass?' '+extraClass:'')+'">'+
+  '<label for="account-phone">'+esc(label)+'</label>'+
+  '<div class="auth-phone-row"><select id="account-country" name="country" aria-label="Country code">'+opts+'</select>'+
+  '<input id="account-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="'+esc(ph)+'" required></div>'+
+  '<p class="auth-sms-note">Select a country code, or paste a full number starting with +.</p>'+
+  '<button class="'+btnClass+'" type="submit" '+(authActionBusy?'disabled':'')+'>'+esc(submitText)+'</button></form>';
+}
 function save(){
  if(!store.save(data))root.querySelector("#warning")?.removeAttribute("hidden");
  if(cloudSyncEnabled&&!authActionBusy){
@@ -425,7 +440,7 @@ function progress(){
  const securityBlock=user?
   '<div class="account-settings-grid">'+
    '<div class="account-setting-item"><h3>Profile &amp; sync</h3><p>'+esc(cloudMessage||"Account progress syncs automatically when signed in.")+'</p>'+syncHtml+'<a class="row" href="#settings">Preferences &amp; data backup <span aria-hidden="true">→</span></a></div>'+
-   '<div class="account-setting-item"><h3>Account security</h3><p>Connected methods: '+esc(profileIdentityMeta().linked.join(" and ")||"Active session")+'</p>'+(!providers.has("google")?'<button class="row" type="button" data-account-link-google '+(authActionBusy?'disabled':'')+'>Link Google sign-in</button>':'<p class="account-linked">Google sign-in linked</p>')+(!user.phone?(cloudPhoneToVerify?'<form id="account-phone-code" class="account-form"><label for="account-code">Verification code for '+esc(cloudPhoneToVerify)+'</label><input id="account-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,8}" maxlength="8" required><div class="account-form-actions"><button class="cta" type="submit" '+(authActionBusy?'disabled':'')+'>Verify phone</button><button type="button" data-account-change-phone>Change number</button></div></form>':'<form id="account-phone-link" class="account-form"><label for="account-phone">Link phone number</label><input id="account-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+14155552671" required><button class="row" type="submit" '+(authActionBusy?'disabled':'')+'>Send verification code</button></form>'):'<p class="account-linked">Phone verification linked</p>')+'</div>'+
+   '<div class="account-setting-item"><h3>Account security</h3><p>Connected methods: '+esc(profileIdentityMeta().linked.join(" and ")||"Active session")+'</p>'+(!providers.has("google")?'<button class="row" type="button" data-account-link-google '+(authActionBusy?'disabled':'')+'>Link Google sign-in</button>':'<p class="account-linked">Google sign-in linked</p>')+(!user.phone?(cloudPhoneToVerify?'<form id="account-phone-code" class="account-form"><label for="account-code">Verification code for '+esc(cloudPhoneToVerify)+'</label><input id="account-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,8}" maxlength="8" required><div class="account-form-actions"><button class="cta" type="submit" '+(authActionBusy?'disabled':'')+'>Verify phone</button><button type="button" data-account-change-phone>Change number</button></div></form>':phoneEntryForm("account-phone-link","Link mobile number","Send verification code","row")):'<p class="account-linked">Phone verification linked</p>')+'</div>'+
    '<div class="account-setting-item"><h3>Privacy &amp; session</h3><p>Progress is isolated per user via Supabase Row Level Security. Signing out keeps your local study copy on this device.</p><div class="account-setting-actions"><button class="account-signout" type="button" data-account-signout '+(authActionBusy?'disabled':'')+'>Sign out</button></div><details class="account-delete-disclosure"><summary>Delete account</summary><div class="account-delete"><p>Permanently removes your Evaluatrix sign-in and cloud progress. Your local device copy stays here.</p><form id="account-delete-form"><label for="account-delete-confirm">Type DELETE to confirm</label><input id="account-delete-confirm" name="confirmation" autocomplete="off" required><button class="account-delete-button" type="submit" '+(authActionBusy?'disabled':'')+'>Delete account</button></form></div></details></div>'+
   '</div>':
   '<div class="account-settings-grid">'+
@@ -486,7 +501,7 @@ function loginPage(){
    '<div class="auth-divider"><span>or sign in with phone</span></div>'+
    (cloudPhoneToVerify?
     '<form id="account-phone-code" class="account-form auth-form"><p class="auth-sms-note">Enter the verification code sent to <strong>'+esc(cloudPhoneToVerify)+'</strong>.</p><label for="account-code">Verification code</label><input id="account-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,8}" maxlength="8" placeholder="6-digit code" required><div class="account-form-actions"><button class="cta" type="submit" '+(authActionBusy?'disabled':'')+'>Verify and sign in</button><button type="button" data-account-change-phone>Use another number</button></div></form>':
-    '<form id="account-phone-send" class="account-form auth-form"><label for="account-phone">Phone number (with country code)</label><input id="account-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+14155552671" required><button class="auth-phone-submit" type="submit" '+(authActionBusy?'disabled':'')+'>'+(authActionBusy?'Sending code…':'Send one-time SMS code')+'</button></form>')+
+    phoneEntryForm("account-phone-send","Mobile number",authActionBusy?"Sending code…":"Send one-time SMS code","auth-phone-submit","auth-form"))+
    '<p class="auth-sms-note">Sign in syncs your answers, active study time, and analytics securely.</p>';
  }
 
@@ -667,12 +682,14 @@ root.addEventListener("submit",async e=>{
   return;
  }
  if(e.target.id==="account-phone-send"){
-  e.preventDefault();const phone=field("account-phone").value;
-  await authRequest(async()=>{cloudPhoneToVerify=await window.evaluatrixAuth.sendPhoneCode(phone);cloudPhoneLink=false;cloudMessage="We sent a sign-in code if this number can receive messages."});
+  e.preventDefault();const phone=field("account-phone").value,country=field("account-country")?.value??cloudCountryCode;
+  cloudCountryCode=country;
+  await authRequest(async()=>{cloudPhoneToVerify=await window.evaluatrixAuth.sendPhoneCode(phone,country);cloudPhoneLink=false;cloudMessage="We sent a sign-in code if this number can receive messages."});
  }
  if(e.target.id==="account-phone-link"){
-  e.preventDefault();const phone=field("account-phone").value;
-  await authRequest(async()=>{cloudPhoneToVerify=await window.evaluatrixAuth.sendPhoneLink(phone);cloudPhoneLink=true;cloudMessage="Enter the code sent to verify and link this number."});
+  e.preventDefault();const phone=field("account-phone").value,country=field("account-country")?.value??cloudCountryCode;
+  cloudCountryCode=country;
+  await authRequest(async()=>{cloudPhoneToVerify=await window.evaluatrixAuth.sendPhoneLink(phone,country);cloudPhoneLink=true;cloudMessage="Enter the code sent to verify and link this number."});
  }
  if(e.target.id==="account-phone-code"){
   e.preventDefault();const code=field("account-code").value,phone=cloudPhoneToVerify,linking=cloudPhoneLink;
@@ -696,6 +713,12 @@ root.addEventListener("change",async e=>{
  const el=e.target;
  if(el.id==="topic")location.hash="interview/"+el.value;
  if(el.dataset.check){data.checks[el.dataset.check]=el.checked;save()}
+ if(el.id==="account-country"){
+  cloudCountryCode=el.value;
+  const phoneInput=field("account-phone");
+  if(phoneInput)phoneInput.placeholder=cloudCountryCode?"Enter mobile number":"+Country code and number";
+  return;
+ }
  if(el.id==="profile-avatar-file"&&el.files[0]){
   const file=el.files[0];
   try{

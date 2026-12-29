@@ -79,6 +79,14 @@
     }catch{return ""}
   };
   const e164=phone=>typeof phone==="string"&&/^\+[1-9]\d{7,14}$/.test(phone.trim());
+  const normalizePhone=(phone,countryCode)=>{
+    const clean=String(phone||"").trim().replace(/[\s().-]/g,"");
+    if(!clean)return "";
+    if(clean.startsWith("+"))return clean;
+    const code=String(countryCode||"").trim();
+    if(!/^\+[1-9]\d{0,3}$/.test(code))return clean;
+    return code+clean.replace(/^0+/,"");
+  };
   async function getSession(){
     if(!client)return null;
     const {data,error}=await client.auth.getSession();
@@ -91,10 +99,10 @@
     const {error}=await client.auth.signInWithOAuth({provider:"google",options:{redirectTo:redirectUrl(),queryParams:{prompt:"select_account"}}});
     if(error)throw error;
   }
-  async function sendPhoneCode(phone){
+  async function sendPhoneCode(phone,countryCode){
     if(!client)throw Error("Account sign-in is not configured yet. Add your Supabase project URL and publishable key first.");
-    const value=String(phone||"").trim();
-    if(!e164(value))throw Error("Enter your phone number with country code, for example +14155552671.");
+    const value=normalizePhone(phone,countryCode);
+    if(!e164(value))throw Error("Select your country code or enter your mobile number starting with +.");
     const {error}=await client.auth.signInWithOtp({phone:value,options:{shouldCreateUser:true}});
     if(error)throw error;
     return value;
@@ -105,10 +113,10 @@
     const {error}=await client.auth.linkIdentity({provider:"google",options:{redirectTo:redirectUrl(),queryParams:{prompt:"select_account"}}});
     if(error)throw error;
   }
-  async function sendPhoneLink(phone){
+  async function sendPhoneLink(phone,countryCode){
     if(!client)throw Error("Supabase is not configured.");
-    const value=String(phone||"").trim();
-    if(!e164(value))throw Error("Enter your phone number with country code, for example +14155552671.");
+    const value=normalizePhone(phone,countryCode);
+    if(!e164(value))throw Error("Select your country code or enter your mobile number starting with +.");
     const {error}=await client.auth.updateUser({phone:value});
     if(error)throw error;
     return value;

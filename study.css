@@ -316,7 +316,9 @@ html[data-theme=dark] .account-delete-disclosure summary,html[data-theme=dark] .
 .account-form {display:grid;gap:8px;max-width:420px;padding-top:4px}
 .account-form label {margin:0!important;font-size:.85rem}
 .account-form input {width:100%;min-width:0;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:inherit;margin:0!important}
-.account-form input:focus-visible {outline:3px solid var(--blue);outline-offset:2px}
+.account-form select {width:auto;min-width:104px;max-width:128px;min-height:44px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:inherit;font-size:.9rem;margin:0!important;cursor:pointer}
+.account-form input:focus-visible,.account-form select:focus-visible {outline:3px solid var(--blue);outline-offset:2px}
+.auth-phone-row {display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:stretch}
 .account-form button {margin:2px 0!important}
 .account-form-actions,.account-choice>div {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .account-choice {display:grid;gap:8px;padding:14px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
