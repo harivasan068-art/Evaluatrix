@@ -113,7 +113,7 @@ function currentSubject(){
  const lesson=lessonFor(id);
  if(lesson)return lesson.path;
  if(titles[id])return id;
- if(route==="game")return ({speed:"quant",percentage:"quant",puzzle:"quant",series:"logic",python:"python",bug:"python",sort:"python",memory:"cs",sql:"cs",grammar:"verbal"})[id]||null;
+ if(route==="game")return ({speed:"quant",percentage:"quant",runner:"quant",series:"logic",python:"python",bug:"python",sort:"python",memory:"cs",sql:"cs",grammar:"verbal"})[id]||null;
  if(route==="district"||route==="boss"||route==="final")return id==="tech"?"cs":titles[id]?id:null;
  if(route==="interview")return technical.includes(Number(id))&&Number(id)!==1?"cs":"verbal";
  if(route==="companies"||route==="mock")return "cs";
@@ -204,7 +204,7 @@ function lesson(l){
  const f=l.formulas;
  content=l.overview.paragraphs.map(x=>'<p>'+esc(x)+'</p>').join('')+
  panel("Key formulas",list(f.rules.map(r=>r.label+" → "+r.formula))+list(f.variables.map(v=>v.symbol+" — "+v.desc)),true)+
- panel("Shortcuts",l.shortcuts.tricks.map(t=>'<h3>'+esc(t.title)+'</h3><p>'+esc(t.detail)+'</p><p>'+esc(t.example)+'</p>').join(''))+
+ panel("Shortcuts",l.shortcuts.tricks.map(t=>'<h3>'+esc(t.title)+'</h3><p>'+esc(t.detail)+'</p><p>'+esc(t.example)+'</p>').join(''),true)+
  panel("Common mistakes",list(f.traps))+
  l.examples.items.map((e,i)=>panel(e.tier,'<strong>'+esc(e.question)+'</strong>'+list(e.traditional)+'<b>Quick method</b>'+list(e.shortcut),i===0)).join('');
  }else content='<p>'+esc(l.intro)+'</p>'+list(l.rules)+'<h2>Worked example</h2><strong>'+esc(l.example)+'</strong>'+list(l.steps);
@@ -229,7 +229,7 @@ const skills=["quant","logic","verbal","python","cs","tech","hr"];
 const skillTitle=id=>titles[id]||(id==="tech"?"Technical interview":"HR preparation");
 const districts=["quant","logic","python","verbal","cs","tech"];
 const districtNames=["Aptitude","Logic","Coding","Communication","Computer Science","Interview"];
-const gameIds=["percentage","puzzle","bug","grammar","sql","memory"];
+const gameIds=["percentage","runner","bug","grammar","sql","memory"];
 const classic='<a class="row" href="quest.html">Classic Metropolis · Speed tricks, ciphers and timed arenas →</a>';
 function practice(){
  return pageHead("practice", "Practice")+'<p>Build a set from the available questions. Timed practice allows one minute per question. Read feedback at your own pace.</p><form id="custom"><div class="fields">'+

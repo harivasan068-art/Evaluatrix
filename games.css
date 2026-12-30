@@ -21,6 +21,53 @@
 #arcade .arc-bars {display:flex;gap:5px;align-items:end;margin:16px 0}
 #arcade .arc-bars span {background:#dce2ee;color:#172b4d;text-align:center;flex:1}
 #arcade .arc-bars span.active {background:#235fc2;color:white;font-weight:700}
+#arcade .chase-intro {max-width:760px;margin:22px auto;padding:clamp(16px,4vw,28px);border:1px solid #b9c9df;border-radius:18px;background:linear-gradient(150deg,#fff,#eff5ff);box-shadow:0 5px 0 #d7e2f1,0 16px 34px #173b7014}
+#arcade .chase-intro h2 {margin-top:0;font-size:clamp(1.5rem,5vw,2rem)}
+#arcade .chase-intro [data-arc=start] {width:100%;min-height:54px;font-size:1.1rem;font-weight:750}
+#arcade .chase-howto {text-align:center;color:var(--muted)}
+#arcade .chase-skills {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:18px 0}
+#arcade .chase-skills span {padding:12px;border:1px solid #d3deed;border-radius:10px;background:#fff;font-size:.95rem;font-weight:650}
+#arcade .chase-board {margin:18px 0;padding:clamp(12px,3vw,20px);border:1px solid #bdcde2;border-radius:14px;background:linear-gradient(145deg,#eaf2ff,#dbe8fb)}
+#arcade .chase-board p {margin:12px 0 0;color:#344967}
+#arcade .chase-status {display:flex;justify-content:space-between;gap:12px;font-weight:750}
+#arcade .chase-status span {padding:7px 11px;border-radius:999px;background:#fff;box-shadow:0 2px 0 #c9d6e8}
+#arcade .chase-you::before {content:"🏃 ";font-size:1.2em}
+#arcade .chase-monster-label::before {content:"👾 ";font-size:1.2em}
+#arcade .run-status {display:flex;justify-content:space-between;gap:12px;font-size:.8rem;font-weight:850;letter-spacing:.08em;color:#25466d}
+#arcade .runner-scene {position:relative;height:clamp(190px,34vw,270px);margin:14px 0 12px;overflow:hidden;border:2px solid #94b8dc;border-radius:13px;background:linear-gradient(#85d8ff 0%,#c9f0ff 62%,#83c95f 63%,#83c95f 73%,#5e984b 74%,#5e984b 100%);isolation:isolate}
+#arcade .runner-scene::before {content:"";position:absolute;inset:28% 0 25%;background:linear-gradient(135deg,transparent 0 19%,#9dc587 19% 32%,transparent 32% 43%,#7eaf70 43% 59%,transparent 59% 68%,#a7cb89 68% 83%,transparent 83%);background-size:145% 100%;animation:run-hills 9s linear infinite}
+#arcade .runner-scene::after {content:"";position:absolute;z-index:2;left:0;right:0;bottom:11%;height:5px;background:repeating-linear-gradient(90deg,#fff 0 34px,transparent 34px 62px);animation:run-road .38s linear infinite}
+#arcade .run-ground {position:absolute;z-index:1;left:0;right:0;bottom:0;height:25%;border-top:4px solid #386c36;background:repeating-linear-gradient(0deg,#73563a 0 12px,#684b32 12px 24px)}
+#arcade .run-person,#arcade .run-monster {position:absolute;z-index:3;bottom:14%;display:block;font-size:clamp(36px,9vw,58px);line-height:1;filter:drop-shadow(0 5px 2px #243b3b55);will-change:left,transform}
+#arcade .run-person {animation:runner-dash .72s cubic-bezier(.17,.67,.3,1) both,runner-bob .22s ease-in-out infinite alternate}
+#arcade .run-monster {animation:monster-dash .72s cubic-bezier(.17,.67,.3,1) both,monster-run .28s ease-in-out infinite alternate}
+#arcade .run-finish {position:absolute;z-index:2;right:3%;top:34%;font-size:clamp(26px,7vw,42px);filter:drop-shadow(0 2px 0 #fff)}
+#arcade .run-cloud {position:absolute;z-index:0;width:68px;height:22px;border-radius:30px;background:#ffffffdc;animation:cloud-drift 5s linear infinite}
+#arcade .run-cloud::before,#arcade .run-cloud::after {content:"";position:absolute;bottom:5px;border-radius:50%;background:inherit}
+#arcade .run-cloud::before {left:12px;width:29px;height:29px}.run-cloud::after {right:9px;width:22px;height:22px}
+#arcade .cloud-one {top:13%;left:18%}.cloud-two {top:24%;left:62%;animation-delay:-2.5s;transform:scale(.75)}
+#arcade .run-tree {position:absolute;z-index:1;bottom:25%;font-size:clamp(25px,6vw,39px);animation:tree-drift 2.6s linear infinite}
+#arcade .tree-one {left:39%}#arcade .tree-two {left:78%;animation-delay:-1.4s}
+#arcade .is-caught .run-person {animation:runner-fall .65s ease-in forwards}
+#arcade .is-caught .run-monster {animation:monster-dash .65s ease-in both,monster-catch .65s ease-in forwards}
+#arcade .is-finished .run-person {animation:runner-dash .72s cubic-bezier(.17,.67,.3,1) both,runner-bob .22s ease-in-out infinite alternate}
+#arcade .chase-progress {height:10px;margin:12px 0 0;overflow:hidden;border-radius:999px;background:#c3d0e2}
+#arcade .chase-progress span {display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#39a978,#70dba6);transition:width .45s ease}
+@keyframes runner-dash {from{left:var(--from-x)}to{left:var(--to-x)}}
+@keyframes monster-dash {from{left:var(--from-x)}to{left:var(--to-x)}}
+@keyframes runner-bob {from{transform:translateY(0) rotate(-7deg)}to{transform:translateY(-10px) rotate(7deg)}}
+@keyframes monster-run {from{transform:translateY(0) rotate(3deg)}to{transform:translateY(-6px) rotate(-4deg)}}
+@keyframes runner-fall {to{transform:translateY(14px) rotate(72deg);opacity:.55}}
+@keyframes monster-catch {to{transform:scale(1.4);filter:drop-shadow(0 0 12px #e73c3c)}}
+@keyframes run-road {to{background-position:-62px 0}}
+@keyframes run-hills {to{background-position:-145% 0}}
+@keyframes cloud-drift {from{margin-left:10%}to{margin-left:-25%}}
+@keyframes tree-drift {from{transform:translateX(20vw)}to{transform:translateX(-48vw)}}
+#arcade .chase-tip {margin:12px 0;padding:13px 15px;border-left:4px solid #efa939;border-radius:8px;background:#fff6dc;color:#48340d}
+#arcade .chase-tip p {margin:4px 0 0}
+#arcade .chase-feedback {border-left:4px solid #31a477}
+#arcade .chase-feedback .chase-feedback-label {display:block;margin-bottom:6px;color:#176647;font-weight:800}
+#arcade .chase-feedback p {margin:8px 0 0}
 #arcade .arc-height-1 {height:2em}
 #arcade .arc-height-2 {height:3em}
 #arcade .arc-height-3 {height:4em}
@@ -30,3 +77,5 @@
 #arcade .arc-height-7 {height:8em}
 #arcade .arc-height-8 {height:9em}
 @media(min-width:760px){#arcade .arc-grid.memory{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:420px){#arcade .chase-status span{padding:6px 8px;font-size:.84rem}#arcade .chase-skills{grid-template-columns:1fr}#arcade .chase-skills span{padding:9px 11px}}
+@media(prefers-reduced-motion:reduce){#arcade .run-person,#arcade .run-monster,#arcade .runner-scene::before,#arcade .runner-scene::after,#arcade .run-cloud,#arcade .run-tree{animation:none!important}#arcade .chase-progress span{transition:none}}

@@ -10,7 +10,7 @@
     ["memory","Memory Match","Flip two tiles at a time. Pair a concept with its meaning using as few attempts as possible."],
     ["sql","SQL Query Builder","Build three queries by selecting the SQL fragments in the requested order. Check your query when ready."],
     ["grammar","Grammar Challenge","Choose the word or phrase that completes each sentence in standard written English."],
-    ["puzzle","Logical Puzzle Escape","Open three locks by deducing the right numbers. Each lock needs a correct answer to open."]
+    ["runner","Aptitude Runner: Monster Chase","Learn quick aptitude tricks and race to the finish while a monster chases you."]
   ].map(([id,title,description])=>({id,title,description}));
   const levels = ["Beginner","Intermediate","Challenge"];
   const esc = s => String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
@@ -70,13 +70,14 @@
       const [code,answer,hint,why]=variants[d];
       return numeric("What number is printed?",answer,hint,why,code);
     }
-    if(id==="puzzle"){
-      const x=10+a,y=x+b;
+    if(id==="runner"){
+      const base=a*2+d*4,bridge=(10-base%10)%10,pct=[10,25,50,20][i],whole=(a+b)*20,off=whole*pct/100,scale=a+2;
       return [
-        numeric("The key is odd. It is greater than "+(2*x)+" but less than "+(2*x+2)+".",2*x+1,"Use the whole number between the bounds.","The only integer inside the interval is "+(2*x+1)+"."),
-        numeric("Two keys sum to "+(x+y)+". One is "+b+" larger. Enter the smaller key.",x,"Remove the difference before halving.","Subtract "+b+" to get "+2*x+". Divide by two."),
-        numeric("Two years ago the keeper was twice the scout’s age. Today their ages total "+(3*x+4)+". Enter the scout’s age today.",x+2,"Two years earlier their total was four less.","Two years ago their total was "+3*x+". The scout had one third of it. Add two.")
-      ][d];
+        numeric(base+" + "+(b*3),base+b*3,"Bridge to the next ten, then add what is left.","Add "+bridge+" to reach "+(base+bridge)+", then add the remaining "+(b*3-bridge)+". Total: "+(base+b*3)+"."),
+        numeric((a+5)+" × "+(b+1),(a+5)*(b+1),"Split the second factor into "+b+" + 1.",(a+5)+" × "+(b+1)+" = "+(a+5)+" × "+b+" + "+(a+5)+" = "+((a+5)*(b+1))+"."),
+        numeric(pct+"% of "+whole+" = ?",off,"Use a friendly fraction: 10% is one tenth, 20% is one fifth, 25% is one quarter, and 50% is one half.",pct+"% of "+whole+" = "+(pct===25?"one quarter":pct===50?"one half":pct===20?"one fifth":"one tenth")+" of "+whole+" = "+off+"."),
+        numeric("A class has boys and girls in the ratio 2:3. There are "+(scale*5)+" students. How many are boys?",scale*2,"Add the ratio parts first. The boys make up 2 of those equal parts.","There are 2 + 3 = 5 equal parts. Each part is "+scale+" students, so 2 parts = "+(scale*2)+" boys.")
+      ][i];
     }
     if(id==="bug"){
       const rows=[
@@ -146,13 +147,13 @@
   let game;
   function reset(level){
     const {id}=game;
-    const count=["speed","percentage","series","python"].includes(id)?5:3;
+    const count=id==="runner"?4:["speed","percentage","series","python"].includes(id)?5:3;
     const pairsCount=4+level;
     let rounds,sorted,tiles;
     if(id==="sort") ({steps:rounds,sorted}=sorting(level));
     else if(id==="memory") tiles=shuffle(pairs.slice(0,pairsCount).flat());
     else rounds=Array.from({length:count},(_,i)=>id==="sql"?query(level,i):generate(id,level,i));
-    Object.assign(game,{level,tiles,sorted,rounds,selected:[],matched:[],step:0,points:0,attempts:0,feedback:null,done:false,started:Date.now()});
+    Object.assign(game,{level,tiles,sorted,rounds,selected:[],matched:[],step:0,points:0,attempts:0,feedback:null,done:false,captured:false,runnerProgress:0,monsterProgress:0,started:Date.now()});
   }
   const button=(action,text,index="",disabled=false,extra="")=>
     '<button type="button" data-arc="'+action+'" data-index="'+index+'" '+(disabled?"disabled ":"")+extra+'>'+esc(text)+'</button>';
@@ -174,12 +175,19 @@
     const {id,rounds,step,selected,feedback}=game;
     const q=rounds[step],sql=id==="sql";
     let html='<h2>'+esc(q.prompt)+'</h2>';
+    if(id==="runner") html+=runnerScene()+'<aside class="chase-tip"><strong>Trick for this checkpoint</strong><p>'+esc(q.hint)+'</p></aside>';
     if(q.bars) html+=bars(q.bars,q.index);
     if(q.code) html+='<pre>'+esc(q.code)+'</pre>';
     if(sql) html+='<pre aria-live="polite">'+esc(selected.map(i=>q.choices[i]).join(" ")||"Choose a fragment")+'</pre>';
     html+='<div class="arc-grid '+(id==="bug"?"code":"")+'">'+q.choices.map((text,i)=>button("pick",text,i,!!feedback||selected.includes(i),feedback&&text===q.answer?'class="solved"':"")).join("")+'</div>';
     if(sql&&!feedback) html+=button("undo","Undo","",!selected.length)+button("check","Check query","",selected.length!==q.choices.length);
     return html+'<details><summary>Hint</summary>'+esc(q.hint)+'</details>';
+  }
+  function runnerScene(){
+    const hero=24+16*(game.runnerProgress||0),monster=game.captured?hero:Math.min(hero-12,4+10*(game.monsterProgress||0));
+    const heroFrom=24+16*(game.lastRunnerProgress??game.runnerProgress??0),monsterFrom=game.captured?Math.min(heroFrom-12,4+10*(game.lastMonsterProgress??game.monsterProgress??0)):4+10*(game.lastMonsterProgress??game.monsterProgress??0);
+    const finish=game.done&&!game.captured;
+    return '<section class="chase-board" aria-label="Runner and monster chase"><div class="run-status"><span>RUN '+(Math.min(game.runnerProgress||0,4))+' / 4</span><span>'+(game.captured?'CAUGHT':finish?'FINISH!':'KEEP RUNNING')+'</span></div><div class="runner-scene '+(game.captured?'is-caught ':'')+(finish?'is-finished':'')+'" role="img" aria-label="Runner is '+Math.round(hero)+' percent along the track. Monster is '+(game.captured?'catching the runner':Math.max(0,Math.round(hero-monster))+' percent behind.')+'"><span class="run-cloud cloud-one"></span><span class="run-cloud cloud-two"></span><span class="run-tree tree-one">🌲</span><span class="run-tree tree-two">🌲</span><span class="run-finish">🏁</span><span class="run-monster" style="--from-x:'+monsterFrom+'%;--to-x:'+monster+'%;left:'+monster+'%">👾</span><span class="run-person" style="--from-x:'+heroFrom+'%;--to-x:'+hero+'%;left:'+hero+'%">🏃</span><span class="run-ground"></span></div><div class="chase-progress"><span style="width:'+Math.min(100,(game.runnerProgress||0)*25)+'%"></span></div><p>'+(game.captured?'The monster got you! Review the trick, then try another run.':'Get the answer right to sprint ahead. A wrong answer lets the monster catch up.')+'</p></section>';
   }
   function score(){
     return Math.round(100*game.points/Math.max(1,game.attempts));
@@ -190,16 +198,17 @@
     const best=Math.max(Number(ctx.best?.[id])||0,game.record);
     let html='<a href="#games">← Games</a><h1>'+title+'</h1><p>'+description+' Score is the percentage of successful attempts.</p>';
     html+='<div class="arc-tools"><label>'+(game.started&&!game.done?"Restart difficulty":"Difficulty")+'<select class="arc-level">'+levels.map((l,i)=>'<option value="'+i+'" '+(level===i?"selected":"")+'>'+l+'</option>').join("")+'</select></label>'+
-      button("start",game.started?"Restart":"Start game")+'<span>Best '+best+'/100</span></div>';
-    if(!game.started) return html;
+      (id==="runner"&&!game.started?"":button("start",game.started?"Restart":"Start game"))+'<span>Best '+best+'/100</span></div>';
+    if(!game.started) return id==="runner"?html+'<section class="chase-intro"><h2>Run, learn, and beat the monster</h2><p>Answer four aptitude checkpoints. Learn a quick method, solve the clue, and watch your runner sprint toward the finish. One wrong answer and the monster catches you.</p>'+runnerScene()+'<div class="chase-skills"><span>➕ Add by bridging tens</span><span>✖️ Multiply by splitting</span><span>％ Find a percent with fractions</span><span>⚖️ Solve a ratio in parts</span></div>'+button("start","Start running")+'</section>':html;
+    if(game.done&&game.id==="runner") return html+'<section class="chase-result" tabindex="-1" role="status">'+runnerScene()+'<h2>'+(game.captured?"The monster caught you":"You outran the monster!")+'</h2><p>'+score()+'/100 · '+points+' successful attempts out of '+attempts+' · '+game.seconds+' seconds</p><p>'+(game.captured?"Use the explanation from the last checkpoint and try again.":"Great work. You reached the finish line.")+'</p><button type="button" data-arc="start">Run again</button></section>';
     if(game.done) return html+'<section tabindex="-1" role="status"><h2>Session complete</h2><p>'+score()+'/100 · '+points+' successful attempts out of '+attempts+' · '+game.seconds+' seconds</p>'+(game.sorted?bars(game.sorted):'')+'<a href="#games">Explore games →</a></section>';
     html+='<div class="arc-meta" tabindex="-1">'+levels[level]+' · '+(tiles?points+" of "+n+" pairs":"Step "+(step+1)+" of "+n)+' · '+points+' correct / '+attempts+' attempts</div>';
     html+=tiles?memory():question();
-    if(feedback) html+='<section role="status" tabindex="-1"><strong>'+esc(feedback)+'</strong></section>'+button("next",last()?"See result":"Continue");
+    if(feedback) html+='<section class="'+(id==="runner"?"chase-feedback":"")+'" role="status" tabindex="-1">'+(id==="runner"?'<span class="chase-feedback-label">'+(game.captured?'Caught by the monster':'Checkpoint cleared')+'</span>':'')+'<strong>'+esc(feedback)+'</strong>'+(id==="runner"?'<p><b>Why it works:</b> '+esc(rounds[step].why)+'</p>':'')+'</section>'+button("next",id==="runner"?(game.captured?"See the result":last()?"Reach the exit":"Next checkpoint"):last()?"See result":"Continue");
     return html;
   }
   function last(){
-    return game.tiles?game.matched.length===game.tiles.length:game.step===game.rounds.length-1 && !game.retry;
+    return game.tiles?game.matched.length===game.tiles.length:game.step===game.rounds.length-1 && !game.captured;
   }
   function answer(i){
     const {tiles,selected,matched,id,rounds,step}=game;
@@ -217,20 +226,34 @@
       if(id==="sql"&&i!==null){selected.push(i);return}
       const value=id==="sql"?selected.map(k=>q.choices[k]).join(" "):q.choices[i];
       ok=value===q.answer;
-      game.retry=id==="puzzle"&&!ok;
-      game.feedback=(ok?"Correct. ":game.retry?"Check the clue and try again. ":"Answer — "+q.answer+". ")+q.why;
+      game.captured=id==="runner"&&!ok;
+      if(id==="runner"){
+        game.lastRunnerProgress=game.runnerProgress||0;
+        game.lastMonsterProgress=game.monsterProgress||0;
+        if(ok){game.runnerProgress=Math.min(4,(game.runnerProgress||0)+1);game.monsterProgress=Math.min(4,(game.monsterProgress||0)+0.65)}
+      }
+      game.feedback=(ok?"Correct. ":game.captured?"The monster caught you. The answer is "+q.answer+". ":"Answer — "+q.answer+". ")+(id==="runner"?"":q.why);
     }
     game.attempts++;
     if(ok) game.points++;
   }
   function next(){
+    if(game.captured){
+      game.done=true;
+      game.seconds=Math.ceil((Date.now()-game.started)/1000);
+      game.record=Math.max(game.record,score());
+      game.ctx.finish(game.id,score(),100,levels[game.level]);
+      return;
+    }
     if(last()){
       game.done=true;
       game.seconds=Math.ceil((Date.now()-game.started)/1000);
       game.record=Math.max(game.record,score());
       game.ctx.finish(game.id,score(),100,levels[game.level]);
     }else{
-      if(!game.retry) game.step++;
+      game.lastRunnerProgress=game.runnerProgress||0;
+      game.lastMonsterProgress=game.monsterProgress||0;
+      game.step++;
       game.selected=[];
       game.feedback=null;
     }
@@ -253,6 +276,7 @@
     target.focus();
   });
   function render(id,ctx){
+    if(id==="puzzle") id="runner";
     const item=catalog.find(g=>g.id===id);
     if(!item)return '<a href="#games">Choose a game</a>';
     game={...item,ctx,level:0,record:0};
