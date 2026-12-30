@@ -1,4 +1,4 @@
-﻿const {chromium}=require(process.env.PLAYWRIGHT_PATH||"E:/AgentTools/web-qa-20261222/node_modules/playwright")
+const {chromium}=require(process.env.PLAYWRIGHT_PATH||"E:/AgentTools/web-qa-20261222/node_modules/playwright")
 const assert=require('node:assert/strict')
 ;(async()=>{
 const browser=await chromium.launch({channel:"chrome"})
@@ -10,7 +10,7 @@ await p.goto(require('node:url').pathToFileURL(__dirname+'/index.html').href+'#w
 await p.waitForSelector('#academy:not([inert]) canvas')
 await p.waitForTimeout(1200)
 const click=id=>p.locator('[data-w="'+id+'"]').first().click()
-for(const [stage,id] of [['select','map'],['map','region-0'],['mission','play-0'],['battle','settings']]){
+for(const [stage,id] of [['select','map'],['map','region-0'],['mission','forge'],['forge','unlock-forge'],['mission-unlocked','play-0'],['battle','settings']]){
  for(const width of [1366,820,390]){
  await p.setViewportSize({width,height:840})
  await p.waitForTimeout(350)

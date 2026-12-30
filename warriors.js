@@ -133,6 +133,10 @@ function unlocked(stars,w,m){
  if(m===2)return !!stars[w+".0"]&&!!stars[w+".1"]
  return !!stars[w+".2"]
 }
+function formulaReady(g,w){
+ if(Array.isArray(g?.claimed)&&g.claimed.includes("guide-"+w))return true
+ return [0,1,2,3].some(m=>!!g?.stars?.[w+"."+m])
+}
 function reward(g,id,n){
  const gain=Math.max(0,n-(g.stars[id]||0))
  if(!gain)return 0
@@ -180,7 +184,7 @@ function supplements(){
  ]
  return result.concat(bugs.map(([goal,bad,fix,why],i)=>({id:"debug-"+i,subject:"python",topic:"debug",level:levels[i%3],prompt:"Which line will "+goal+"?",code:[bad],correct:i%2,options:i%2?[bad,fix]:[fix,bad],steps:[why]})))
 }
-if(typeof window==="undefined"){module.exports={strike,start,unlocked,checkNumber,reward,stageMeta};return}
+if(typeof window==="undefined"){module.exports={strike,start,unlocked,formulaReady,checkNumber,reward,stageMeta};return}
 function mount(root,api){
  const {esc}=api
  const g=api.data||{version:1,hero:0,xp:0,coins:0,items:[],potions:0,stars:{},claimed:[],mistakes:[],history:[],mastery:{},skin:false,answers:[]}
@@ -434,17 +438,65 @@ function mount(root,api){
  const hardCleared=()=>[0,1,2,3,4].filter(w=>!!g.stars[w+".2"]).length
  const basicsDone=()=>[0,1,2,3,4].filter(w=>!!g.stars[w+".0"]).length
  const tricksDone=()=>[0,1,2,3,4].filter(w=>!!g.stars[w+".1"]).length
+ const isForgeDone=w=>formulaReady(g,w)||!!api.guideReady?.(w)
+ const forgeDone=()=>[0,1,2,3,4].filter(isForgeDone).length
+
+ function forgeCards(w){
+  const subj=worlds[w][2]
+  if(w===0&&guided.length){
+   const seen=new Set(),picks=[]
+   for(const q of guided){
+    const guide=q.guide
+    if(!guide||seen.has(guide.id))continue
+    seen.add(guide.id)
+    picks.push({title:guide.title,concept:guide.concept,formula:guide.formula,trick:guide.trick,example:guide.example.join(" "),trap:guide.trap})
+    if(picks.length===4)break
+   }
+   return picks
+  }
+  const picked=dojoTricks.filter(t=>w===4||dojoSubject(t)===subj).slice(0,w===4?4:3).map(t=>({
+   title:t.title,concept:t.summary||"",formula:t.formula||"",trick:t.summary||"",example:t.example||"",trap:""
+  }))
+  const les=(api.lessonsBySubject?.[subj]||[]).slice(0,Math.max(1,4-picked.length))
+  for(const l of les){
+   if(picked.length>=4)break
+   picked.push({title:l.title,concept:l.intro||"",formula:l.rules?.[0]||"",trick:l.tricks?.[0]?.detail||"",example:l.tricks?.[0]?.example||"",trap:l.traps?.[0]||""})
+  }
+  return picked.length?picked:[{title:worlds[w][1],concept:"Review the core rules and shortcuts for "+worlds[w][1]+" before entering battle.",formula:"Rule → Shortcut → Practice → Mastery",trick:"Read carefully and eliminate wrong options first.",example:"",trap:""}]
+ }
+
+ function forge(){
+  b=null;music()
+  const w=worlds[world]
+  const done=isForgeDone(world)
+  const cards=forgeCards(world)
+  page(`<section class="w-menu w-forge"><small class="w-forge-kicker">Step 0 · Unlock Key for ${esc(w[0])}</small>
+  <h1>Formula &amp; Tricks Scroll</h1>
+  <p>Master these formulas and speed shortcuts first. Completing this scroll unlocks <strong>Basics Arena</strong> so every battle feels solvable!</p>
+  <div class="w-forge-grid">${cards.map((c,i)=>`<article class="w-forge-card">
+   <span class="w-forge-num">Secret ${i+1}</span>
+   <h2>${esc(c.title)}</h2>
+   ${c.formula?'<p class="w-formula"><code>'+esc(c.formula)+'</code></p>':""}
+   ${c.trick?'<p><b>Shortcut:</b> '+esc(c.trick)+'</p>':c.concept?'<p>'+esc(c.concept)+'</p>':""}
+   <details><summary>Worked example &amp; watch-out</summary>${c.example?'<p><b>Example:</b> '+esc(c.example)+'</p>':""}${c.trap?'<p class="w-trap"><b>Watch out:</b> '+esc(c.trap)+'</p>':""}</details>
+  </article>`).join("")}</div>
+  <div class="w-forge-actions">
+   ${done?'<p class="w-unlock-note">Formula &amp; Tricks complete! <strong>Basics Arena</strong> is unlocked.</p>'+btn("play-0","Enter Basics Arena","w-main"):btn("unlock-forge","I learned Formula & Tricks — Unlock Basics →","w-main")}
+   ${btn("menu","Back to "+esc(w[0]))}
+  </div>${world===0?'<p class="w-forge-link"><a href="#aptitude">Open all 28 interactive Formula &amp; Tricks lessons →</a></p>':""}</section>`)
+ }
 
  function select(){
   b=null;world=0
   const h=heroes[g.hero]
   const pathStrip=`<div class="w-journey-strip" aria-label="Learning progression">
-    <div><strong>1. Basics</strong><small>Learn concepts &amp; rules</small><span>${basicsDone()}/5 kingdoms</span></div>
-    <div><strong>2. Tricks</strong><small>Apply speed shortcuts</small><span>${tricksDone()}/5 kingdoms</span></div>
-    <div><strong>3. Hard Aptitude</strong><small>Exam-level mastery &amp; boss</small><span>${hardCleared()}/5 kingdoms</span></div>
+    <div><strong>1. Formula &amp; Tricks</strong><small>Unlock key · Learn secrets first</small><span>${forgeDone()}/5 kingdoms</span></div>
+    <div><strong>2. Basics Arena</strong><small>Opens after Formula &amp; Tricks</small><span>${basicsDone()}/5 kingdoms</span></div>
+    <div><strong>3. Tricks Dojo</strong><small>Apply speed shortcuts</small><span>${tricksDone()}/5 kingdoms</span></div>
+    <div><strong>4. Hard Aptitude</strong><small>Exam mastery &amp; boss</small><span>${hardCleared()}/5 kingdoms</span></div>
   </div>`
-  page(`<section class="w-select"><div class="w-preview">${icon(g.hero)}</div><article><small>Games · Knowledge Warriors</small><h1>Choose your warrior</h1>
-  <p>Start with untimed battles. Learn a rule, practise a shortcut and unlock interview questions. <a href="#aptitude">Explore all 28 topics</a></p>
+  page(`<section class="w-select"><div class="w-preview">${icon(g.hero)}</div><article><small>Games · Formula-First Method</small><h1>Choose your warrior</h1>
+  <p>A unique way to master aptitude: unlock <strong>Basics</strong> by learning the <strong>Formula &amp; Tricks</strong> first, sharpen speed in Tricks Dojo, then conquer Hard Aptitude &amp; Bosses. <a href="#aptitude">Explore all 28 topics</a></p>
   <div class="w-roster">${heroes.map(([name],i)=>btn("hero-"+i,icon(i)+name+(available(i)?"":" · "+[1,3,5][i-3]+(i===3?" clear":" clears")),"",(available(i)?"":"disabled ")+'aria-pressed="'+(i===g.hero)+'"')).join("")}</div>
   <h2>${h[1]}</h2><p>${h[2]}</p><div class="w-stats"><span>100 HP</span><span>${15+h[3]} Attack</span><span>${10+h[4]} Defense</span><span>${hardBank.length+guided.filter(x=>x.hard).length} Hard Aptitude Qs</span></div><p>${h[5]} · ${powers[g.hero]}</p>
   <div class="w-cta-row">${btn("map","Enter campaign","w-main")}${btn("quests","Quests & Mastery")}${btn("shop","Armory")}</div></article></section>
@@ -457,7 +509,7 @@ function mount(root,api){
 
  function map(){
   b=null;music()
-  page(`<section class="w-map"><h1>Choose a kingdom</h1><p>Each kingdom progresses in order: <strong>Basics</strong> → <strong>Tricks</strong> → <strong>Main Aptitude (Hard)</strong> → <strong>Boss</strong>.</p><div class="w-regions">${worlds.map(([name,subject],i)=>{
+  page(`<section class="w-map"><h1>Choose a kingdom</h1><p>Unique 4-stage unlock path: <strong>Formula &amp; Tricks</strong> → <strong>Basics</strong> → <strong>Tricks</strong> → <strong>Hard Aptitude &amp; Boss</strong>.</p><div class="w-regions">${worlds.map(([name,subject],i)=>{
    const open=unlocked(g.stars,i,0)
    const stepDone=[0,1,2,3].filter(m=>!!g.stars[i+"."+m]).length
    return btn("region-"+i,icon(i)+"<strong>"+name+"</strong><small>"+subject+"</small><span>"+(open?(g.stars[i+".3"]?"Cleared · ":"")+stepDone+"/4 stages · "+wins(i)+"/12 ★":"Locked")+"</span>","",open?"":"disabled")
@@ -480,9 +532,11 @@ function mount(root,api){
   return ["","Swift ","Elite "][mission%3]+worlds[world][4]
  }
  function progressBar(w){
-  return `<ol class="w-path-bar" aria-label="Kingdom mastery path">${stageMeta.map((s,i)=>{
+  const fDone=isForgeDone(w)
+  const forgeItem=`<li class="${fDone?"is-done":"is-open"}"><span>${fDone?"✓":"★"}</span><strong>Formula &amp; Tricks</strong><small>${fDone?"Ready":"Start here"}</small></li>`
+  return `<ol class="w-path-bar is-five" aria-label="Kingdom mastery path">${forgeItem}${stageMeta.map((s,i)=>{
    const done=!!g.stars[w+"."+i]
-   const open=unlocked(g.stars,w,i)
+   const open=unlocked(g.stars,w,i)&&(i>0||fDone)
    const cls=done?"is-done":open?"is-open":"is-locked"
    return `<li class="${cls}"><span>${done?"✓":i+1}</span><strong>${esc(s.short)}</strong><small>${done?"★".repeat(g.stars[w+"."+i]):open?"Ready":"Locked"}</small></li>`
   }).join("")}</ol>`
@@ -490,6 +544,13 @@ function mount(root,api){
  function menu(){
   b=null;music()
   const w=worlds[world]
+  const fDone=isForgeDone(world)
+  const forgeBanner=`<section class="w-forge-banner ${fDone?"is-done":""}">
+   <div><small>${fDone?"Step 0 · Mastered":"Step 0 · Start Here (Unlock Key)"}</small>
+   <strong>${fDone?"Formula &amp; Tricks ready — Basics Arena is unlocked":"Learn Formula &amp; Tricks to unlock Basics Arena"}</strong>
+   <p>${fDone?"Review your shortcuts anytime before challenging harder stages.":"Learn the key formulas, shortcuts and worked examples first so every question feels exciting and solvable."}</p></div>
+   ${btn("forge",fDone?"Review Scroll":"Study Formula & Tricks →",fDone?"":"w-main")}
+  </section>`
   const details=[
    "100 HP · Untimed · Concept cards & core rules",
    "130 HP · Untimed · Apply shortcuts",
@@ -502,16 +563,17 @@ function mount(root,api){
   ]
   const badges=["Step 1 · Learn","Step 2 · Shortcuts","Step 3 · Harder","Step 4 · Capstone","Warm-up","Review","Daily","Weekly"]
   const lockMsg=[
-   "Clear the previous kingdom's boss",
+   fDone?"Clear the previous kingdom's boss":"Learn Formula & Tricks first",
    "Complete Basics Arena first",
    "Complete Basics & Tricks first",
    "Complete Main Aptitude (Hard) first"
   ]
   page(`<section class="w-menu"><h1>${w[0]}</h1><p>${w[1]} · ${wins(world)}/12 stars</p>
   ${progressBar(world)}
+  ${forgeBanner}
   <h2>Core Mastery Path</h2>
   <div class="w-grid">${[0,1,2,3].map(i=>{
-   const open=unlocked(g.stars,world,i)
+   const open=unlocked(g.stars,world,i)&&(i>0||fDone)
    return card("play-"+i,missionNames()[i],open?details[i]+" "+("★".repeat(g.stars[world+"."+i]||0)):lockMsg[i],!open,badges[i])
   }).join("")}</div>
   <h2>Practice &amp; Challenges</h2>
@@ -538,6 +600,7 @@ function mount(root,api){
   api.save(g);shop()
  }
  function play(){
+  if(mission===0&&!isForgeDone(world)){forge();return}
   if(mission<4&&!unlocked(g.stars,world,mission))return
   if(mission===7&&!unlocked(g.stars,world,2))return
   b=start(health(),g.hero,g.items)
@@ -782,6 +845,12 @@ function mount(root,api){
   if(key==="region"){world=+id;menu()}
   if(key==="select")select()
   if(key==="menu")menu()
+  if(key==="forge")forge()
+  if(key==="unlock"&&id==="forge"){
+   const flag="guide-"+world
+   if(!g.claimed.includes(flag)){g.claimed.push(flag);api.save(g);cue("level")}
+   menu()
+  }
   if(key==="quests")questsPage()
   if(key==="quest")claim(+id)
   if(key==="shop")shop()

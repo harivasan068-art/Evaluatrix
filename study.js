@@ -753,6 +753,7 @@ function showWarriors(startView="select"){
    dojo:window.__EVALUATRIX_DOJO_DATA__||null,
    hardBank:hardAptitudeBank(),
    guided:aptitude.questions,
+   guideReady:w=>w===0&&aptitude.isFormulaDone(data,aptitude.topics[0]),
    lessonsBySubject:Object.fromEntries(paths.map(p=>[p.id,p.lessons.map(l=>({
     id:l.id,title:l.title,intro:l.intro||l.overview?.paragraphs?.[0]||"",
     rules:l.rules||(l.formulas?.rules||[]).map(r=>r.label+" → "+r.formula),
@@ -773,7 +774,7 @@ function showWarriors(startView="select"){
    get missed(){
     return missed().filter(q=>!data.warriorReviews[q.id]).map(q=>q.id);
    },
-   tasks:{lesson:lessons.some(complete)||aptitude.topics.some(t=>aptitude.stage(data,t)===3),practice:Object.values(data.answers).filter(i=>i>=0).length>=5,
+   tasks:{lesson:lessons.some(complete)||aptitude.topics.some(t=>aptitude.stage(data,t)===4),practice:Object.values(data.answers).filter(i=>i>=0).length>=5,
     review:data.history.some(h=>h.title==="Review"&&h.score>0),code:poolFor("python").some(correct),challenge:Object.keys(data.badges).length>0},
    save(game){if(active()){data.warriors=store.cleanWarriors(game);saveCampaign()}},
    answer(subject,id,right,seconds,choice){
@@ -992,13 +993,57 @@ root.addEventListener("keydown",e=>{
  }
 });
 root.addEventListener("click",e=>{
+ const toggleFormula=e.target.closest("[data-ap-toggle='formula']");
+ if(toggleFormula){
+  const card=toggleFormula.closest(".ap-card");
+  const body=card?.querySelector(".ap-formula-body");
+  const hint=card?.querySelector(".ap-formula-hint");
+  if(body&&hint){
+   const hiding=!body.hidden;
+   body.hidden=hiding;
+   hint.hidden=!hiding;
+   toggleFormula.setAttribute("aria-pressed",String(hiding));
+   toggleFormula.textContent=hiding?"Reveal formula":"Hide to test memory";
+  }
+  return;
+ }
+ const revealStep=e.target.closest("[data-ap-reveal],[data-ap-reveal-all]");
+ if(revealStep){
+  const board=revealStep.closest(".ap-whiteboard");
+  if(!board)return;
+  const total=Number(board.dataset.wbTotal)||0;
+  const showAll=revealStep.hasAttribute("data-ap-reveal-all");
+  const nextShown=showAll?total:Math.min(total,(Number(board.dataset.wbShown)||1)+1);
+  board.dataset.wbShown=String(nextShown);
+  board.querySelectorAll("[data-wb-step]").forEach((el,i)=>{el.hidden=i>=nextShown});
+  const count=board.querySelector(".ap-wb-count");
+  if(count)count.textContent="Step "+nextShown+" of "+total;
+  if(nextShown>=total){
+   const controls=board.querySelector(".ap-wb-controls");
+   if(controls)controls.hidden=true;
+   root.querySelector(".ap-unlock-btn")?.classList.add("is-ready");
+  }
+  return;
+ }
+ const unlockTopic=e.target.closest("[data-ap-unlock]");
+ if(unlockTopic){
+  const id=unlockTopic.dataset.apUnlock;
+  const topic=aptitude.topics.find(t=>t.id===id);
+  if(!topic)return;
+  data.earned[aptitude.formulaKey(topic)]=true;
+  data.days[day()]=true;
+  save();
+  root.querySelector(".ap-lesson").outerHTML=aptitude.lesson(data,id,0,undefined,{unlockedNow:true});
+  root.querySelector(".ap-unlock-box")?.focus();
+  return;
+ }
  const attempt=e.target.closest("[data-ap]");
  if(attempt&&!attempt.disabled){
   const [,id]=location.hash.split("/");
   const step=attempt.dataset.step;
   const topic=aptitude.topics.find(t=>t.id===id);
   const tier=Number(step)-1;
-  if(!topic||tier>aptitude.stage(data,topic)||!topic.questions[tier])return;
+  if(!topic||!aptitude.isFormulaDone(data,topic)||tier+1>aptitude.stage(data,topic)||!topic.questions[tier])return;
   const choice=Number(attempt.dataset.ap);
   record(topic.questions[tier],choice);
   root.querySelector(".ap-lesson").outerHTML=aptitude.lesson(data,id,step,choice);

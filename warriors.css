@@ -106,9 +106,50 @@
 .w-hub-below {max-width:76rem;margin:0 auto;padding:0 var(--w-pad) 56px}
 .w-journey-strip {
   display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-columns:repeat(4,minmax(0,1fr));
   gap:12px;
   margin:24px 0 32px;
+}
+.w-path-bar.is-five {grid-template-columns:repeat(5,minmax(0,1fr));max-width:68rem}
+.w-forge-banner {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:14px 24px;
+  max-width:68rem;
+  margin:18px auto 6px;
+  padding:18px 22px;
+  text-align:left;
+  border:1.5px solid var(--w-gold);
+  background:linear-gradient(135deg,#211c10 0%,#101f2d 100%);
+  border-radius:4px;
+}
+.w-forge-banner.is-done {border-color:var(--w-teal);background:linear-gradient(135deg,#0f262a 0%,#0e1a26 100%)}
+.w-forge-banner > div {flex:1 1 18rem;min-width:0}
+.w-forge-banner small {display:block;color:var(--w-teal);font-size:.76rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px}
+.w-forge-banner strong {display:block;font:600 1.25rem/1.25 var(--w-serif);color:var(--w-gold)}
+.w-forge-banner p {margin:.35em 0 0;color:#dce6ed;font-size:.94rem}
+.w-forge-kicker {display:inline-block;color:var(--w-teal);font-size:.82rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px}
+.w-forge-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:24px auto;text-align:left}
+.w-forge-card {
+  padding:18px 20px;
+  border:1px solid #596977;
+  border-left:4px solid var(--w-gold);
+  background:#0f1d2b;
+  border-radius:4px;
+}
+.w-forge-num {display:inline-block;font-size:.74rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--w-teal);margin-bottom:4px}
+#warriors .w-forge-card h2 {margin:0 0 8px;font-size:1.25rem;color:var(--w-gold)}
+.w-forge-card .w-formula code {display:inline-block;padding:5px 10px;background:#08121b;border:1px solid #4c5a67;color:#fff2c2;border-radius:3px;font-size:.92rem;overflow-wrap:anywhere}
+.w-forge-card details {margin-top:10px;border-top:1px dashed #3e5263;padding-top:8px}
+.w-forge-card summary {cursor:pointer;color:var(--w-teal);font-weight:600;min-height:36px;display:flex;align-items:center}
+.w-forge-actions {display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;margin-top:20px}
+.w-forge-link {margin-top:18px}
+@media(max-width:62rem) {
+  .w-journey-strip {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .w-path-bar.is-five {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .w-forge-grid {grid-template-columns:minmax(0,1fr)}
 }
 .w-journey-strip > div {
   padding:16px 18px;
@@ -368,7 +409,8 @@
   .w-stats span + span {padding-left:10px}
   .w-grid {grid-template-columns:minmax(0,1fr)}
   .w-journey-strip {grid-template-columns:minmax(0,1fr);margin-top:14px}
-  .w-path-bar {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .w-path-bar,.w-path-bar.is-five {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .w-forge-banner .w-main,.w-forge-actions .w-main {width:100%}
   .w-cta-row {flex-direction:column;align-items:stretch}
   .w-cta-row .w-main {flex:0 0 auto}
   .w-regions {padding:14px}

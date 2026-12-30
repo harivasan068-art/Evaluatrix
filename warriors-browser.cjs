@@ -27,7 +27,14 @@ const url=process.env.GAME_URL||require('node:url').pathToFileURL(__dirname+'/in
  await click('hero-0')
  await click('map')
  await click('region-0')
- // Verify Basics guide appears and Tricks/Main Aptitude are locked initially
+ // Verify Formula & Tricks gates Basics Arena, and Tricks/Main Aptitude remain locked
+ assert.ok(await p.locator('[data-w=play-0]').isDisabled())
+ assert.ok(await p.locator('[data-w=play-1]').isDisabled())
+ assert.ok(await p.locator('[data-w=play-2]').isDisabled())
+ await click('forge')
+ await p.waitForSelector('.w-forge-card')
+ await click('unlock-forge')
+ await p.waitForSelector('[data-w=play-0]:enabled')
  assert.ok(await p.locator('[data-w=play-1]').isDisabled())
  assert.ok(await p.locator('[data-w=play-2]').isDisabled())
  await click('play-0')

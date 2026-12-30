@@ -29,6 +29,10 @@ const fs=require('node:fs')
   let special=0,basicsCoach=0,tricksCoach=0,hardSeen=0
   for(let i=0;i<5;i++){
    click('region-'+i)
+   if(document.querySelector('[data-w=play-0]').disabled){
+    click('forge')
+    click('unlock-forge')
+   }
    for(let m=0;m<4;m++){
     click('play-'+m)
     if(m===0&&document.querySelector('.w-coach.is-basics'))basicsCoach++

@@ -1,4 +1,4 @@
-/* The guide is shared by Home, Learn and the Games catalogue. */
+/* The guide is shared by Home, Learn and the Aptitude course. */
 .ap-guide {
   display:flex;
   align-items:center;
@@ -6,8 +6,9 @@
   flex-wrap:wrap;
   gap:16px 28px;
   padding:clamp(16px,2vw,24px);
-  background:var(--wash);
+  background:linear-gradient(135deg,var(--wash) 0%,var(--paper) 100%);
   border:1px solid var(--tile-border);
+  border-left:5px solid var(--blue);
   border-radius:var(--radius);
   overflow-wrap:anywhere;
 }
@@ -21,15 +22,16 @@
   font-size:.8rem;
   letter-spacing:.065em;
   text-transform:uppercase;
-  font-weight:650;
+  font-weight:700;
 }
-.ap-guide > div > h2 {margin:4px 0;font-size:clamp(1.18rem,2vw,1.45rem)}
+.ap-guide > div > h2 {margin:4px 0;font-size:clamp(1.2rem,2vw,1.5rem)}
 .ap-guide > div > p {margin:0;color:var(--muted);line-height:1.5}
+.ap-meta-count {margin:6px 0 4px;font-size:.84rem;color:var(--muted);text-transform:none;letter-spacing:0;font-weight:500}
 .ap-guide progress {
   display:block;
   width:min(100%,28rem);
   height:7px;
-  margin-top:14px;
+  margin-top:12px;
   border:none;
   border-radius:5px;
   appearance:none;
@@ -39,6 +41,33 @@
 .ap-guide progress::-webkit-progress-bar {background:var(--tile-border)}
 .ap-guide progress::-webkit-progress-value {background:var(--blue)}
 .ap-guide progress::-moz-progress-bar {background:var(--blue)}
+
+/* Compact 4-stage unlock trail inside the Home/Learn guide card */
+.ap-mini-trail {
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  list-style:none;
+  padding:0;
+  margin:12px 0 0;
+}
+.ap-mini-trail li {
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:4px 9px;
+  border-radius:999px;
+  border:1px solid var(--line);
+  background:var(--paper);
+  color:var(--muted);
+  font-size:.8rem;
+  font-weight:600;
+}
+.ap-mini-trail li > span {display:inline-flex;align-items:center;justify-content:center;font-size:.78rem}
+.ap-mini-trail li.is-done {color:#0f5f47;background:#eaf8f2;border-color:#9bd6c0}
+.ap-mini-trail li.is-active {color:#fff;background:#205ac3;border-color:#205ac3}
+.ap-mini-trail li.is-locked {opacity:.78}
+
 #academy .ap-go {
   display:inline-flex;
   align-items:center;
@@ -55,8 +84,46 @@
   font-weight:600;
   font-size:.96rem;
   text-decoration:none;
+  cursor:pointer;
 }
 #academy .ap-go:not(:disabled):hover {background:#184ba7}
+
+/* Method explanation strip on #aptitude overview */
+.ap-method {
+  margin:22px 0;
+  padding:18px;
+  background:var(--paper);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+}
+.ap-method-head {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;margin-bottom:14px}
+.ap-method-head strong {font-size:1.05rem;color:var(--ink)}
+.ap-method-head span {font-size:.9rem;color:var(--muted)}
+.ap-method-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ap-method-card {
+  padding:14px;
+  border-radius:10px;
+  border:1px solid var(--line);
+  background:var(--bg);
+}
+.ap-method-card.is-key {background:var(--wash);border-color:var(--tile-border);box-shadow:inset 0 3px 0 var(--blue)}
+.ap-method-num {
+  display:inline-grid;
+  place-items:center;
+  width:1.6rem;
+  height:1.6rem;
+  border-radius:50%;
+  background:var(--blue);
+  color:#fff;
+  font-size:.82rem;
+  font-weight:700;
+  margin-bottom:8px;
+}
+.ap-method-card h3 {margin:0 0 2px;font-size:.98rem;color:var(--ink)}
+.ap-method-card small {display:block;color:var(--blue);font-weight:600;font-size:.78rem;margin-bottom:6px}
+.ap-method-card p {margin:0;color:var(--muted);font-size:.88rem;line-height:1.45}
+
+/* Units & topic list */
 .study details.ap-unit {border:1px solid var(--line);background:var(--paper)}
 .ap-unit summary:hover {text-decoration:underline;text-underline-offset:4px}
 .ap-topic {
@@ -75,42 +142,225 @@
   width:2.25rem;
   height:2.25rem;
   font-variant-numeric:tabular-nums;
-  font-weight:600;
+  font-weight:700;
   color:var(--blue);
   background:var(--wash);
   border-radius:50%;
 }
+.ap-topic.is-done > span {color:#0f5f47;background:#eaf8f2}
+.ap-topic > small {
+  padding:4px 10px;
+  border-radius:999px;
+  font-size:.78rem;
+  font-weight:600;
+  color:var(--muted);
+  background:var(--bg);
+  border:1px solid var(--line);
+  white-space:nowrap;
+}
+.ap-topic.is-start > small {color:#153e88;background:var(--wash);border-color:var(--tile-border)}
+.ap-topic.is-open > small {color:#8a4b00;background:#fff4e2;border-color:#f0cf93}
+.ap-topic.is-done > small {color:#0f5f47;background:#eaf8f2;border-color:#9bd6c0}
 .ap-topic:hover {background:var(--bg)}
 .ap-topic:hover > strong {color:var(--blue)}
-.ap-lesson > a:first-child {display:inline-flex;align-items:center;min-height:44px;margin-bottom:12px}
+.ap-footer-links {margin-top:20px}
+
+/* Lesson header & 4-stage unlock progress bar */
+.ap-lesson > a:first-child {display:inline-flex;align-items:center;min-height:44px;margin-bottom:8px}
 .ap-lesson > h1 {margin-top:4px}
 .ap-lesson .ap-steps {
   display:grid;
   grid-template-columns:repeat(4,minmax(0,1fr));
   gap:8px;
-  list-style-position:inside;
+  list-style:none;
   padding:0;
-  margin:22px 0;
+  margin:20px 0 18px;
 }
 .ap-steps li {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  height:100%;
   margin:0;
-  padding:8px 2px;
+  padding:10px 10px;
   color:var(--muted);
-  font-size:.9rem;
+  background:var(--bg);
+  border:1px solid var(--line);
   border-bottom:4px solid var(--line);
+  border-radius:8px;
+  font-size:.88rem;
+  font-weight:600;
+  line-height:1.25;
 }
-.ap-steps [aria-current=step] {color:var(--blue);border-color:currentColor;font-weight:700}
+.ap-step-badge {
+  display:inline-grid;
+  place-items:center;
+  flex:0 0 auto;
+  width:1.45rem;
+  height:1.45rem;
+  border-radius:50%;
+  background:var(--paper);
+  border:1px solid var(--line);
+  font-size:.78rem;
+}
+.ap-steps li.is-done {color:#0f5f47;border-bottom-color:#1c8a68;background:#f2fbf7}
+.ap-steps li.is-done .ap-step-badge {background:#1c8a68;color:#fff;border-color:#1c8a68}
+.ap-steps li[aria-current=step] {color:var(--blue);border-color:var(--tile-border);border-bottom-color:var(--blue);background:var(--wash);font-weight:700}
+.ap-steps li[aria-current=step] .ap-step-badge {background:var(--blue);color:#fff;border-color:var(--blue)}
+.ap-steps li.is-locked {opacity:.72}
+
+/* Lock redirect banner */
+.ap-lock-note {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+  margin:0 0 18px;
+  padding:12px 16px;
+  border:1px solid #f0cf93;
+  border-left:4px solid #c97a00;
+  border-radius:8px;
+  background:#fff8eb;
+  color:#5b3400;
+  font-size:.94rem;
+}
+.ap-lock-note svg {flex:0 0 auto;color:#a86400}
+
+/* Interactive Formula & Tricks deck */
+.ap-deck {display:grid;gap:14px}
+.ap-card {
+  padding:18px 20px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:var(--paper);
+}
+.ap-card-label {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-bottom:10px;
+  font-size:.78rem;
+  font-weight:700;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+  color:var(--blue);
+}
+.ap-card p {margin:0;line-height:1.6}
+.ap-card.is-formula {background:var(--wash);border-color:var(--tile-border);border-left:5px solid var(--blue)}
+.ap-rule-text {font-size:1.08rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink)}
+.ap-formula-hint {margin-top:6px;font-style:italic;color:var(--muted)}
+.ap-card.is-trick {background:#fffbf0;border-color:#ebd699;border-left:5px solid #c78b00}
+.ap-card.is-trick .ap-card-label {color:#8a5d00}
+.study .ap-bonus {margin:12px 0 0;border:none;border-radius:8px;background:#fff4d4;padding:0}
+.study .ap-bonus summary {cursor:pointer;font-weight:600;color:#7a5100;min-height:40px;padding:8px 12px;display:flex;align-items:center}
+.study .ap-bonus p {margin:0;padding:0 12px 12px;color:#523700}
+.ap-card.is-trap {background:#fff5f2;border-color:#f2c9bc;border-left:5px solid #c24b28}
+.ap-card.is-trap .ap-card-label {color:#9e371a}
+
+/* Guided whiteboard worked example */
+.ap-whiteboard h2 {margin:0 0 12px;font-size:1.12rem}
+.ap-wb-count {color:var(--muted);font-weight:600;text-transform:none;letter-spacing:0;font-size:.82rem}
+.study .ap-wb-list {list-style:none;counter-reset:wb;margin:0;padding:0;display:grid;gap:8px}
+.ap-wb-step {
+  counter-increment:wb;
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  align-items:start;
+  gap:10px;
+  padding:10px 12px;
+  margin:0;
+  background:var(--bg);
+  border-radius:8px;
+  border-left:3px solid var(--blue);
+}
+.ap-wb-step::before {
+  content:counter(wb);
+  display:inline-grid;
+  place-items:center;
+  width:1.5rem;
+  height:1.5rem;
+  border-radius:50%;
+  background:var(--wash);
+  color:var(--blue);
+  font-size:.8rem;
+  font-weight:700;
+  flex-shrink:0;
+}
+.ap-wb-step[hidden] {display:none}
+.ap-wb-controls {display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+#academy .ap-wb-next {
+  min-height:42px;
+  padding:9px 16px;
+  border-radius:8px;
+  border:1px solid var(--blue);
+  background:var(--paper);
+  color:var(--blue);
+  font-weight:650;
+  cursor:pointer;
+}
+#academy .ap-wb-next:hover {background:var(--wash)}
+#academy .ap-chip {
+  min-height:34px;
+  padding:4px 10px;
+  border-radius:999px;
+  border:1px solid var(--line);
+  background:var(--paper);
+  color:var(--ink);
+  font-size:.8rem;
+  font-weight:600;
+  cursor:pointer;
+  text-transform:none;
+  letter-spacing:0;
+}
+#academy .ap-chip:hover {border-color:var(--blue);color:var(--blue)}
+
+/* Unlock CTA banner */
+.ap-unlock-box {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:14px 24px;
+  margin-top:18px;
+  padding:18px 20px;
+  border-radius:10px;
+  background:linear-gradient(135deg,#eef5ff 0%,#f7fbff 100%);
+  border:1.5px solid #9ab9ea;
+}
+.ap-unlock-box > div {flex:1 1 16rem;min-width:0}
+.ap-unlock-box strong {display:inline-flex;align-items:center;gap:7px;font-size:1.05rem;color:#153e88}
+.ap-unlock-box p {margin:4px 0 0;color:var(--muted);font-size:.93rem}
+.ap-unlock-box.is-unlocked {background:#eefaf5;border-color:#84cfb3}
+.ap-unlock-box.is-unlocked strong {color:#0f5f47}
+#academy .ap-unlock-btn.is-ready {background:#157f5d;box-shadow:0 3px 0 #0c533c}
+#academy .ap-unlock-btn.is-ready:hover {background:#0f684c}
+
+/* Collapsible rule/shortcut reminders during questions */
+.ap-reminder {
+  margin:0 0 16px;
+  padding:10px 14px;
+  border-radius:8px;
+  border:1px solid var(--tile-border);
+  border-left:4px solid var(--blue);
+  background:var(--wash);
+}
+.ap-reminder.is-trick {background:#fffbf0;border-color:#ebd699;border-left-color:#c78b00}
+.ap-reminder summary {cursor:pointer;font-weight:700;font-size:.88rem;color:var(--ink)}
+.ap-reminder p {margin:8px 0 0;line-height:1.5}
+
 .ap-content p,.ap-content li {color:var(--ink)}
-.ap-content li {padding-left:.25em}
-.ap-content :is(li,p,.ap-rule) {white-space:pre-line}
-.ap-rule,.ap-feedback:not(:empty) {
+.ap-content :is(li,p,.ap-rule-text) {white-space:pre-line}
+.ap-feedback:not(:empty) {
   margin:20px 0;
   padding:16px 20px;
   border-left:4px solid var(--blue);
   border-radius:0 8px 8px 0;
   background:var(--wash);
 }
-.ap-rule {font-weight:600;font-variant-numeric:tabular-nums}
+.ap-feedback.is-right {background:#eefaf5;border-left-color:#157f5d}
+.ap-feedback.is-wrong {background:#fff5f2;border-left-color:#c24b28}
 .ap-answers {display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
 #academy .ap-answers button {width:100%;margin:0;white-space:pre-wrap}
 .ap-actions {display:flex;align-items:center;flex-wrap:wrap;gap:12px;border-top:1px solid var(--line);margin-top:26px;padding-top:18px}
@@ -118,13 +368,28 @@
 #academy .ap-actions button {margin-block:0}
 #academy .ap-lesson button:disabled {color:var(--muted);background:var(--bg);border-color:var(--line);box-shadow:none}
 
+/* Respect dark theme variables cleanly */
+[data-theme="dark"] .ap-mini-trail li.is-done,[data-theme="dark"] .ap-topic.is-done > small,[data-theme="dark"] .ap-steps li.is-done,[data-theme="dark"] .ap-unlock-box.is-unlocked,[data-theme="dark"] .ap-feedback.is-right {background:#122922;border-color:#2c6e58;color:#d6f5e8}
+[data-theme="dark"] .ap-topic.is-open > small,[data-theme="dark"] .ap-lock-note,[data-theme="dark"] .ap-card.is-trick,[data-theme="dark"] .ap-reminder.is-trick {background:#2b2313;border-color:#785b1e;color:#ffe6b0}
+[data-theme="dark"] .ap-card.is-trap,[data-theme="dark"] .ap-feedback.is-wrong {background:#2e1914;border-color:#803a26;color:#ffd9cf}
+[data-theme="dark"] .ap-unlock-box {background:#152236;border-color:#3a5f99}
+[data-theme="dark"] .ap-unlock-box strong,[data-theme="dark"] .ap-card.is-trick .ap-card-label,[data-theme="dark"] .ap-bonus summary,[data-theme="dark"] .ap-card.is-trap .ap-card-label {color:inherit}
+[data-theme="dark"] .ap-topic.is-done > span {background:#122922;color:#7de2be}
+[data-theme="dark"] .ap-topic.is-start > small {background:#172840;border-color:#35598a;color:#a8cbff}
+[data-theme="dark"] .study .ap-bonus {background:#382d16}
+[data-theme="dark"] .study .ap-bonus p,[data-theme="dark"] .study .ap-bonus summary {color:#ffe6b0}
+
+@media(max-width:52rem) {
+  .ap-method-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 @media(max-width:38rem) {
+  .ap-method-grid {grid-template-columns:minmax(0,1fr)}
   .ap-topic {grid-template-columns:auto minmax(0,1fr);padding-inline:0}
   .ap-topic > span {grid-row:1/3}
-  .ap-topic > small {grid-column:2}
+  .ap-topic > small {grid-column:2;justify-self:start}
   .ap-lesson .ap-steps {grid-template-columns:repeat(2,minmax(0,1fr));margin-block:16px}
-  .ap-steps li {padding-block:5px}
+  .ap-steps li {padding:8px}
   .ap-answers {grid-template-columns:minmax(0,1fr)}
-  .ap-guide .ap-go {width:100%}
-  .ap-rule,.ap-feedback:not(:empty) {padding:12px}
+  .ap-guide .ap-go,.ap-unlock-box .ap-go {width:100%}
+  .ap-card,.ap-unlock-box,.ap-feedback:not(:empty) {padding:14px}
 }

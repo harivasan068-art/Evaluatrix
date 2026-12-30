@@ -63,4 +63,12 @@ reward(g,'0.0',3)
 const orig={...g}
 reward(g,'0.0',2)
 assert.deepEqual(g,orig)
+
+const {formulaReady}=require('./warriors.js')
+assert.equal(formulaReady({claimed:[],stars:{}},0),false)
+assert.equal(formulaReady({claimed:['guide-0'],stars:{}},0),true)
+assert.equal(formulaReady({claimed:['guide-0'],stars:{}},1),false)
+// Backwards compatibility: already-earned star counts as Formula & Tricks learned
+assert.equal(formulaReady({claimed:[],stars:{'1.0':1}},1),true)
+assert.equal(formulaReady({claimed:[],stars:{'1.0':1}},2),false)
 console.log('Campaign tests passed')
