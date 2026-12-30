@@ -27,11 +27,26 @@ assert.equal(strike(combo,false,0),5)
 assert.equal(combo.combo,0)
 assert.equal(combo.power,null)
 
-const {unlocked,checkNumber,reward}=require('./warriors.js')
+const {unlocked,checkNumber,reward,stageMeta}=require('./warriors.js')
+assert.equal(stageMeta.length,4)
+assert.equal(stageMeta[0].key,'basics')
+assert.equal(stageMeta[1].key,'tricks')
+assert.equal(stageMeta[2].key,'hard')
+assert.equal(stageMeta[3].key,'boss')
+// Main Aptitude (stage 2) must stay locked until BOTH Basics (0) and Tricks (1) are completed.
+assert.equal(unlocked({},0,0),true)
+assert.equal(unlocked({},0,1),false)
+assert.equal(unlocked({},0,2),false)
+assert.equal(unlocked({'0.0':1},0,1),true)
+assert.equal(unlocked({'0.0':1},0,2),false)
+assert.equal(unlocked({'0.1':1},0,2),false)
+assert.equal(unlocked({'0.0':1,'0.1':1},0,2),true)
+assert.equal(unlocked({'0.0':1,'0.1':1},0,3),false)
+assert.equal(unlocked({'0.0':1,'0.1':1,'0.2':1},0,3),true)
 const stars={}
 for(let w=0;w<5;w++)for(let m=0;m<4;m++){
  assert.equal(unlocked(stars,w,m),true)
- assert.equal(unlocked(stars,w,m+1),false)
+ assert.equal(unlocked(stars,w,m+1),m+1>=4)
  stars[w+'.'+m]=1
 }
 for(const value of ['','Infinity','0x10','16x','1 6'])assert.equal(checkNumber(value,16),false)

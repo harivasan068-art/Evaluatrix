@@ -97,7 +97,180 @@
 #warriors .w-select h2 {color:var(--w-gold)}
 .w-stats {display:flex;align-items:center;flex-wrap:wrap;gap:1em;border-block:1px solid #41505d;padding:.7em 0;margin:1em 0;font-weight:600}
 .w-stats span + span {border-left:1px solid #41505d;padding-left:1em}
-#warriors .w-select .w-main {width:100%;margin-top:.75em}
+#warriors .w-select .w-main {width:100%;margin-top:0}
+.w-cta-row,.w-map-actions {display:flex;gap:10px;flex-wrap:wrap;margin-top:1em;align-items:center}
+.w-cta-row .w-main {flex:1 1 13rem}
+.w-map-actions {justify-content:center;margin-bottom:24px}
+
+/* Unified journey strip & quick skill drills */
+.w-hub-below {max-width:76rem;margin:0 auto;padding:0 var(--w-pad) 56px}
+.w-journey-strip {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px;
+  margin:24px 0 32px;
+}
+.w-journey-strip > div {
+  padding:16px 18px;
+  border:1px solid #415566;
+  background:linear-gradient(155deg,#102030,#0b1623);
+  border-radius:3px;
+  display:grid;
+  gap:4px;
+}
+.w-journey-strip strong {font:600 1.15rem/1.2 var(--w-serif);color:var(--w-gold)}
+.w-journey-strip small {color:var(--w-muted)}
+.w-journey-strip span {color:var(--w-teal);font-size:.82rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-top:4px}
+
+.w-drills-panel {
+  margin-top:28px;
+  padding-top:24px;
+  border-top:1px solid #354759;
+  text-align:left;
+}
+.w-drills-head {margin-bottom:14px}
+#warriors .w-drills-head h2 {color:var(--w-gold);font-size:1.5rem}
+.w-drills-head p {margin:.3em 0 0}
+.w-drills-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,14.5rem),1fr));
+  gap:12px;
+}
+#warriors a.w-drill {
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  padding:14px 16px;
+  border:1px solid #4a5a68;
+  background:#0e1b29;
+  color:#fff6e3;
+  text-decoration:none;
+  border-radius:3px;
+  transition:border-color .18s,background-color .18s;
+}
+#warriors a.w-drill:hover,#warriors a.w-drill:focus-visible {
+  border-color:var(--w-teal);
+  background:#152b36;
+  text-decoration:none;
+}
+.w-drill strong {font:600 1.05rem/1.25 var(--w-serif);color:var(--w-gold)}
+.w-drill small {color:var(--w-muted);font-size:.86rem;line-height:1.4;flex:1}
+.w-drill span {color:var(--w-teal);font-size:.82rem;font-weight:700;letter-spacing:.04em}
+.w-classic-row {margin-top:14px}
+#warriors a.w-classic-link {
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+  padding:8px 14px;
+  border:1px solid #6a5a3c;
+  background:#121e2b;
+  color:var(--w-gold);
+  text-decoration:none;
+  font-weight:600;
+  border-radius:3px;
+}
+#warriors a.w-classic-link:hover {background:#1e2f3d;border-color:var(--w-gold)}
+
+/* Mastery progression path inside each kingdom */
+.w-path-bar {
+  list-style:none;
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:10px;
+  padding:0;
+  margin:20px auto 28px;
+  max-width:60rem;
+}
+.w-path-bar li {
+  padding:12px 10px;
+  border:1px solid #3c4d5d;
+  background:#0d1926;
+  border-radius:3px;
+  display:grid;
+  justify-items:center;
+  gap:3px;
+  color:var(--w-muted);
+}
+.w-path-bar li span {
+  display:grid;
+  place-items:center;
+  width:28px;
+  height:28px;
+  border-radius:50%;
+  border:1px solid currentColor;
+  font-weight:700;
+  font-size:.86rem;
+}
+.w-path-bar li strong {font:600 .95rem/1.2 var(--w-serif);color:inherit}
+.w-path-bar li small {font-size:.78rem;letter-spacing:.04em}
+.w-path-bar li.is-open {border-color:var(--w-teal);color:#dffaf5;background:#102930}
+.w-path-bar li.is-done {border-color:var(--w-gold);color:var(--w-gold);background:#242117}
+.w-badge {
+  display:inline-block;
+  font:700 .72rem/1 "Segoe UI",sans-serif;
+  font-style:normal;
+  text-transform:uppercase;
+  letter-spacing:.1em;
+  color:var(--w-teal);
+  margin-bottom:6px;
+}
+#warriors button:disabled .w-badge {color:#9aa8b8}
+.w-unlock-note {
+  margin:10px auto;
+  padding:10px 16px;
+  max-width:34rem;
+  border:1px solid var(--w-teal);
+  background:#0f2a30;
+  color:#e4fffb;
+  border-radius:3px;
+}
+.w-menu h2 {color:var(--w-gold);margin:26px 0 8px;font-size:1.45rem}
+
+/* In-battle Basics Guide & Speed Trick Scroll */
+.w-coach {
+  margin:0 0 14px;
+  padding:12px 15px;
+  border-left:4px solid var(--w-teal);
+  background:#102230;
+  border-radius:2px;
+  font-size:.92rem;
+  line-height:1.45;
+}
+.w-coach.is-basics {border-left-color:var(--w-teal);background:#0f2431}
+.w-coach.is-trick {border-left-color:var(--w-gold);background:#211e14}
+.w-coach strong {display:block;color:var(--w-gold);font:600 1.02rem/1.25 var(--w-serif);margin-bottom:4px}
+.w-coach p {margin:.3em 0;color:#e3ecf2}
+.w-coach .w-trap {color:#ffd1b8}
+.w-coach .w-formula code {
+  display:inline-block;
+  padding:3px 8px;
+  background:#09131d;
+  border:1px solid #4c5a67;
+  color:#fff2c2;
+  font-size:.9rem;
+  border-radius:2px;
+  overflow-wrap:anywhere;
+}
+.w-coach.w-recall {border-left-color:#7ea9c9;background:#0e1b28;padding:0}
+.w-coach.w-recall summary {
+  cursor:pointer;
+  min-height:44px;
+  display:flex;
+  align-items:center;
+  padding:8px 14px;
+  color:var(--w-teal);
+  font-weight:600;
+}
+.w-coach.w-recall[open] {padding-bottom:10px}
+.w-coach.w-recall[open] > :not(summary) {padding:0 14px}
+.w-takeaway {
+  margin:.65em 0;
+  padding:8px 12px;
+  border-left:3px solid var(--w-gold);
+  background:#1d1b13;
+  color:#fff0c7;
+  font-size:.9rem;
+}
 .w-menu,.w-map {margin:auto;max-width:76rem;padding:clamp(24px,5svh,72px) var(--w-pad);text-align:center}
 #warriors .w-menu h1,#warriors .w-map h1 {margin-bottom:.42em}
 .w-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:26px auto}
@@ -194,6 +367,10 @@
   .w-stats {gap:10px;font-size:.9rem}
   .w-stats span + span {padding-left:10px}
   .w-grid {grid-template-columns:minmax(0,1fr)}
+  .w-journey-strip {grid-template-columns:minmax(0,1fr);margin-top:14px}
+  .w-path-bar {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .w-cta-row {flex-direction:column;align-items:stretch}
+  .w-cta-row .w-main {flex:0 0 auto}
   .w-regions {padding:14px}
   #warriors .w-regions button {width:95%}
   .w-stage {height:clamp(216px,34svh,360px)}

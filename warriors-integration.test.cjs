@@ -18,7 +18,7 @@ const url = require("node:url").pathToFileURL(__dirname+"/index.html").href;
    };
    Object.defineProperty(window,"evaluatrixAuth",{get:()=>auth,set(){}});
   });
-  await page.goto(url+"#games");
+  await page.goto(url+"#home");
   await page.waitForSelector("#academy:not([inert])");
   await page.evaluate(()=>{
    const saved=studyStore.read();
@@ -27,14 +27,15 @@ const url = require("node:url").pathToFileURL(__dirname+"/index.html").href;
   });
   await page.reload();
   await page.waitForSelector("#academy:not([inert])");
-  assert.equal(await page.locator('nav a[href="#warriors"]').count(),1);
+  assert.equal(await page.locator('nav a[href="#games"]').count(),1);
+  assert.equal(await page.locator('nav a[href="#warriors"]').count(),0);
   await page.evaluate(()=>{
    window.Warriors={mount(root,api){
     window.api=api;
     return ()=>{window.cleaned=true};
    }};
   });
-  await page.locator('main a[href="#warriors"]').click();
+  await page.evaluate(()=>location.hash="games");
   await page.waitForFunction(()=>window.api);
   assert.ok(await page.evaluate(()=>["quant","logic","python","verbal"].every(s=>api.poolFor(s).length>5)));
   const stats=await page.evaluate(()=>{

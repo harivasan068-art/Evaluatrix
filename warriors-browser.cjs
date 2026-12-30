@@ -1,4 +1,4 @@
-﻿const assert=require('node:assert/strict')
+const assert=require('node:assert/strict')
 const {chromium}=require(process.env.PLAYWRIGHT_PATH||"E:/AgentTools/web-qa-20261222/node_modules/playwright")
 const url=process.env.GAME_URL||require('node:url').pathToFileURL(__dirname+'/index.html').href
 ;(async()=>{
@@ -11,14 +11,15 @@ const url=process.env.GAME_URL||require('node:url').pathToFileURL(__dirname+'/in
  p.on('console',e=>{if(e.type()==='error')errors.push(e.text())})
  p.on('requestfailed',r=>errors.push(r.url()))
  await p.route('https://**',r=>r.abort())
- await p.goto(url+'#games')
+ await p.goto(url+'#home')
  await p.waitForSelector('#academy:not([inert])')
  await p.evaluate(()=>{
   const old=Warriors.mount
   Warriors.mount=(root,api)=>{window.gameApi=api;return old(root,api)}
  })
  const click=id=>p.locator('[data-w="'+id+'"]').first().click()
- await p.locator('main a[href="#warriors"]').click()
+ await p.evaluate(()=>location.hash='games')
+ await p.waitForSelector('.w-roster')
  await click('settings')
  await p.locator('[name=quality]').selectOption('low')
  await p.locator('[name=reduced]').check()
@@ -26,9 +27,13 @@ const url=process.env.GAME_URL||require('node:url').pathToFileURL(__dirname+'/in
  await click('hero-0')
  await click('map')
  await click('region-0')
+ // Verify Basics guide appears and Tricks/Main Aptitude are locked initially
+ assert.ok(await p.locator('[data-w=play-1]').isDisabled())
+ assert.ok(await p.locator('[data-w=play-2]').isDisabled())
  await click('play-0')
  for(const win of [false,true]){
   if(win)await click('play')
+  assert.ok(await p.locator('.w-coach.is-basics').count()===1)
   for(let n=0;n<20;n++){
    const [answer,label]=await p.evaluate(()=>{
     const q=gameApi.poolFor('quant').find(q=>q.prompt===document.querySelector('.w-question h2').textContent)
@@ -46,7 +51,9 @@ const url=process.env.GAME_URL||require('node:url').pathToFileURL(__dirname+'/in
   assert.equal(await p.locator('.w-menu h1').textContent(),win?'Victory':'Defeat')
  }
  await click('menu')
+ // Tricks Dojo unlocks after Basics, Main Aptitude (Hard) still locked until Tricks is done
  assert.ok(await p.locator('[data-w=play-1]').isEnabled())
+ assert.ok(await p.locator('[data-w=play-2]').isDisabled())
  await click('play-5')
  assert.ok(await p.locator('.w-stage canvas').count())
  await click('settings')

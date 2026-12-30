@@ -641,7 +641,7 @@ async function chooseCloudCopy(choice){
  }catch{if(generation===sessionGeneration){cloudSyncEnabled=false;cloudMessage="Could not update account progress. Your device copy is safe. Check the connection and retry."}}
  finally{authActionBusy=false;render(false)}
 }
-const activeMap={learn:"path lesson learn test",practice:"practice quiz similar review assessment assess set",games:"games game district boss final",companies:"companies mock",progress:"progress profile focus",settings:"settings",login:"login",interview:"interview"};
+const activeMap={learn:"path lesson learn test",practice:"practice quiz similar review assessment assess set",games:"games warriors game district boss final",companies:"companies mock",progress:"progress profile focus",settings:"settings",login:"login",interview:"interview"};
 function routeBody(route,id,params){
  const l=lessonFor(id),path=pathFor(id);
  switch(route){
@@ -682,15 +682,39 @@ function routeBody(route,id,params){
   data.history.push({kind:"game",eventId:gameId,title:game+" · "+difficulty,score:percent(score,max),seconds,date:day(),skills:[]});
   analytics.recordEvent(data,"game_activity",null,{game,difficulty},Date.now(),seconds,gameId);
   save();
- }})+link("games","Back to Metropolis");
+ }})+link("games","Back to Games & Warriors");
  default:return home();
  }
 }
 let gameStart,unmountWarriors;
-function showWarriors(){
+function level2Subject(category){
+ const cat=String(category||"").toLowerCase();
+ if(cat.includes("numerical")||cat.includes("data interpretation"))return "quant";
+ if(cat.includes("reasoning"))return "logic";
+ if(cat.includes("verbal")||cat.includes("reading"))return "verbal";
+ if(cat.includes("programming"))return "python";
+ return null;
+}
+function hardAptitudeBank(){
+ const raw=window.__EVALUATRIX_LEVEL2_BANK__||[];
+ return raw.filter(q=>q&&Array.isArray(q.options)&&q.options.length===4&&new Set(q.options).size===4&&Number.isInteger(q.correct)&&q.correct>=0&&q.correct<4&&q.prompt&&level2Subject(q.category))
+  .map(q=>({
+   id:"l2-"+q.id,
+   subject:level2Subject(q.category),
+   topic:String(q.category||"aptitude").toLowerCase().replace(/[^a-z0-9]+/g,"-"),
+   category:q.category,
+   level:"Challenge",
+   hard:true,
+   prompt:q.prompt,
+   options:q.options,
+   correct:q.correct,
+   steps:Array.isArray(q.steps)?q.steps:[String(q.steps||"")]
+  }));
+}
+function showWarriors(startView="select"){
  activeLastInteraction=0;
  if(authActionBusy){
-  root.innerHTML='<p role="status">Finishing account changes before opening Knowledge Warriors…</p>';
+  root.innerHTML='<p role="status">Finishing account changes before opening Games & Warriors…</p>';
   return;
  }
  if(analytics.pauseFocus(data))save();
@@ -716,6 +740,27 @@ function showWarriors(){
  try{
   unmountWarriors=window.Warriors.mount(host,{
    poolFor,esc,name:name(),data:data.warriors||null,
+   startView,
+   modules:window.__EVALUATRIX_LEARN_MODULES__||[],
+   dojo:window.__EVALUATRIX_DOJO_DATA__||null,
+   hardBank:hardAptitudeBank(),
+   lessonsBySubject:Object.fromEntries(paths.map(p=>[p.id,p.lessons.map(l=>({
+    id:l.id,title:l.title,intro:l.intro||l.overview?.paragraphs?.[0]||"",
+    rules:l.rules||(l.formulas?.rules||[]).map(r=>r.label+" → "+r.formula),
+    traps:l.formulas?.traps||(l.mistake?[l.mistake]:[]),
+    tricks:l.shortcuts?.tricks||[],
+    examples:l.examples?.items||[]
+   }))])),
+   arcadeCatalog:window.arcade?.catalog||[],
+   arcadeBest:data.best||{},
+   districts:districts.map((id,i)=>({
+    id,name:districtNames[i],game:gameIds[i],
+    badge:!!data.badges[id],boss:!!data.boss[id]
+   })),
+   dailyDone:data.daily[day()]!=null,
+   weekDays:Object.keys(data.days).filter(n=>n<=day()&&n>day()-7).length,
+   hubXp:xp(),
+   badgeCount:Object.keys(data.badges).length,
    get missed(){
     return missed().filter(q=>!data.warriorReviews[q.id]).map(q=>q.id);
    },
@@ -740,7 +785,7 @@ function showWarriors(){
   });
  }catch(error){
   console.error(error);
-  host.innerHTML='<p role="alert">Could not load Knowledge Warriors. Reload to retry or <a href="#games">return to Games</a>.</p>';
+  host.innerHTML='<p role="alert">Could not load Games & Warriors. Reload to retry or <a href="#home">return to Home</a>.</p>';
  }
 }
 function render(focus=true){
@@ -749,7 +794,7 @@ function render(focus=true){
  root.style.removeProperty("padding-left");
  clearInterval(timer);run=null;
  const [route,id,...params]=location.hash.slice(1).split("/");
- if(route==="warriors"){showWarriors();return}
+ if(route==="warriors"||route==="games"){showWarriors(route==="games"?"select":"select");return}
  if(route==="resume"){location.replace("#lesson/"+currentLesson().id);return}
  const active=Object.keys(activeMap).find(k=>activeMap[k].split(" ").includes(route))||"home";
  document.documentElement.dataset.theme=dataTheme();

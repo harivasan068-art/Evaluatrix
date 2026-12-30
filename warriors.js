@@ -1,4 +1,4 @@
-﻿(()=>{
+(()=>{
 "use strict"
 const heroes=[
  ["Knight","Aldren","A balanced sword and shield for your first campaign.",0,0,"Thunder Strike"],
@@ -100,7 +100,20 @@ const worlds=[
  ["Forest of Logic","Logical Reasoning","logic","The Shadow Strategist","Thorn Warden","Energy drain"],
  ["Code Empire","Python & Algorithms","python","The Corrupted AI","Null Drone","Clock jam"],
  ["Kingdom of Words","Verbal Ability","verbal","The Silent Emperor","Ink Duelist","Life siphon"],
- ["The Final Ascension","Mixed placement","mixed","The Knowledge Destroyer","Void Hunter","Armor breach"]
+ ["The Final Ascension","Mixed Aptitude & Reasoning","mixed","The Knowledge Destroyer","Void Hunter","Armor breach"]
+]
+const worldDrills=[
+ ["speed","percentage","runner"],
+ ["series","memory"],
+ ["python","bug","sort","sql"],
+ ["grammar"],
+ ["runner","percentage","series","bug"]
+]
+const stageMeta=[
+ {key:"basics",label:"Stage 1 · Basics",name:"Basics Arena",short:"Basics",desc:"Learn core concepts and rules while playing · Beginner"},
+ {key:"tricks",label:"Stage 2 · Tricks",name:"Tricks Dojo",short:"Tricks",desc:"Master speed shortcuts and mental formulas · Timed option"},
+ {key:"hard",label:"Stage 3 · Main Aptitude",name:"Main Aptitude (Hard)",short:"Hard Aptitude",desc:"Harder exam-level aptitude questions · Unlocks after Basics & Tricks"},
+ {key:"boss",label:"Stage 4 · Boss",name:"Boss Battle",short:"Boss",desc:"Multi-phase capstone battle across harder tiers"}
 ]
 const ranks=["Novice","Apprentice","Bronze Warrior","Silver Warrior","Gold Warrior","Elite Knight","Master Strategist","Legendary Champion","Knowledge Emperor"]
 const levels=["Beginner","Intermediate","Challenge"]
@@ -114,7 +127,11 @@ const equipment=[
  ["potion","Healing potion",15,"Restore 25 HP once per turn"]
 ]
 function unlocked(stars,w,m){
- return m<4&&(w===0&&m===0||!!stars[m?w+"."+(m-1):(w-1)+".3"])
+ if(m>=4)return true
+ if(m===0)return w===0||!!stars[(w-1)+".3"]
+ if(m===1)return !!stars[w+".0"]
+ if(m===2)return !!stars[w+".0"]&&!!stars[w+".1"]
+ return !!stars[w+".2"]
 }
 function reward(g,id,n){
  const gain=Math.max(0,n-(g.stars[id]||0))
@@ -126,6 +143,19 @@ function reward(g,id,n){
 }
 function checkNumber(value,n){
  return /^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(value.trim())&&Math.abs(Number(value)-Number(n))<1e-8
+}
+function dojoSubject(t){
+ const id=String(t?.id||"")
+ const n=Number(id.replace("trick-",""))
+ if(n>=1&&n<=7)return "quant"
+ if(n===8||n===9||n===12)return "logic"
+ if(n===10||n===11)return "verbal"
+ if(n>=13&&n<=18)return "python"
+ const cat=String(t?.category||"").toLowerCase()
+ if(cat.includes("quant"))return "quant"
+ if(cat.includes("python")||cat.includes("dsa"))return "python"
+ if(cat.includes("verbal"))return "verbal"
+ return "logic"
 }
 function supplements(){
  const rows=[
@@ -150,7 +180,7 @@ function supplements(){
  ]
  return result.concat(bugs.map(([goal,bad,fix,why],i)=>({id:"debug-"+i,subject:"python",topic:"debug",level:levels[i%3],prompt:"Which line will "+goal+"?",code:[bad],correct:i%2,options:i%2?[bad,fix]:[fix,bad],steps:[why]})))
 }
-if(typeof window==="undefined"){module.exports={strike,start,unlocked,checkNumber,reward};return}
+if(typeof window==="undefined"){module.exports={strike,start,unlocked,checkNumber,reward,stageMeta};return}
 function mount(root,api){
  const {esc}=api
  const g=api.data||{version:1,hero:0,xp:0,coins:0,items:[],potions:0,stars:{},claimed:[],mistakes:[],history:[],mastery:{},skin:false,answers:[]}
@@ -197,7 +227,7 @@ function mount(root,api){
   }
   dialog.showModal()
  }
- const untimed=()=>settings.untimed||mission===4
+ const untimed=()=>settings.untimed||mission===0||mission===4
  function tools(){
   const h=g.hero
   $(".w-tools").innerHTML=btn("power",heroes[h][5]+" · "+(b.power!==null?"Armed":b.energy===5?"Use now":b.energy+"/5"),"",b.power!==null||b.energy<5||h===5&&b.revived||h===1&&untimed()?"disabled":"")+
@@ -232,49 +262,260 @@ function mount(root,api){
 
  const $=s=>root.querySelector(s)
  const btn=(id,label,cls="",attrs="")=>`<button type="button" class="${cls}" data-w="${id}" ${attrs}>${label}</button>`
+
+ // Index concepts & speed tricks from learning-modules, lessons, and dojo-tricks
+ const moduleMap=new Map((api.modules||[]).map(m=>[m.id,m]))
+ const lessonMap=new Map()
+ for(const [subj,arr] of Object.entries(api.lessonsBySubject||{})){
+  for(const l of arr)lessonMap.set(l.id,{...l,subject:subj})
+ }
+ const dojoTricks=(api.dojo?.tricks||[]).filter(t=>t?.drill&&Array.isArray(t.drill.options)&&t.drill.options.length===4&&Number.isInteger(t.drill.correct))
+ const dojoBySubject={quant:[],logic:[],python:[],verbal:[]}
+ for(const t of dojoTricks){
+  const subj=dojoSubject(t)
+  dojoBySubject[subj].push(t)
+ }
+ function inferModuleId(item){
+  if(moduleMap.has(item.topic)||lessonMap.has(item.topic))return item.topic
+  const text=String(item.prompt||"").toLowerCase()
+  if(item.subject==="quant"){
+   if(/probab|dice|coin|card|marble|ball|bag|permut|combin|arrange/.test(text))return "permutations-probability"
+   if(/profit|loss|discount|marked price|cost price|selling price|\bcp\b|\bsp\b|\bmp\b/.test(text))return "profit-loss-discount"
+   if(/simple interest|compound interest|principal|annum|\bsi\b|\bci\b/.test(text))return "simple-compound-interest"
+   if(/train|boat|stream|upstream|downstream|speed|km\/hr|km\/h|m\/s/.test(text))return "time-speed-distance"
+   if(/pipe|cistern|fill|empty|work|workers|finish the job|alone in/.test(text))return "time-and-work"
+   if(/average|\bage\b|ages|years ago|mixture|alligat|water and milk/.test(text))return "averages-ages-mixtures"
+   if(/ratio|proportion|partner|share|divide.*in/.test(text))return "ratio-proportion"
+   if(/hcf|lcm|remainder|unit digit|divisib|prime|factor|trailing/.test(text))return "number-system"
+   if(/percent|%|salary|population|increase|decrease/.test(text))return "percentages"
+   if(/series|table|chart|graph|data|bar/.test(text))return "di-and-series"
+  }
+  if(item.subject==="logic"){
+   if(/blood|father|mother|sister|brother|uncle|aunt|son|daughter/.test(text))return "logic-4"
+   if(/north|south|east|west|shadow|facing|direction|left|right/.test(text))return "logic-4"
+   if(/seat|row|rank|front|back|adjacent|neighbour/.test(text))return "logic-seating"
+   if(/venn|syllog|all .* are|some .* are|no .* are/.test(text))return "logic-venn"
+   if(/clock|angle|calendar|day of|monday|tuesday|leap year/.test(text))return "logic-calendar"
+   if(/series|continue|analog|code|letter|alphabet/.test(text))return "logic-alphabet"
+  }
+  if(item.subject==="verbal"){
+   if(/email|subject line|interview|meeting/.test(text))return "verbal-email"
+   if(/order|arrange|passage|paragraph|synonym|antonym/.test(text))return "verbal-reading"
+   if(/yesterday|tomorrow|tense|has |have |did |was |were /.test(text))return "verbal-tense"
+   if(/noun|verb|adjective|adverb|article|preposition/.test(text))return "verbal-grammar"
+  }
+  if(item.subject==="python"){
+   if(/search|sort|binary|stack|queue|big o|o\(n\)/.test(text))return "python-interviews"
+   if(/class|object|self|__init__|inherit|method/.test(text))return "python-objects"
+   if(/file|open|try|except|error|with /.test(text))return "python-files"
+   if(/def |return|recurs/.test(text))return "python-functions"
+   if(/list|tuple|set|dict|key|append|extend/.test(text))return "python-collections"
+   if(/for |while |range|loop|string/.test(text))return "python-loops"
+  }
+  return null
+ }
+ function inferDojoTrick(item){
+  const text=String(item.prompt||"").toLowerCase()
+  const matchers=[
+   ["trick-1",/profit|loss|gain|cost price|selling price|notebooks|pens/],
+   ["trick-2",/successive|increases by|decreases by|net %/],
+   ["trick-3",/unit digit|last digit|\^/],
+   ["trick-4",/hcf|greatest number dividing|same remainder/],
+   ["trick-5",/dice|sum of \d|two dice/],
+   ["trick-6",/workers|men.*days|wall in/],
+   ["trick-7",/cube|a\^3|b\^3/],
+   ["trick-8",/coded as|alphabet|letter position|ejoty/],
+   ["trick-9",/shadow|morning|evening|sunrise|sunset|north|south|east|west/],
+   ["trick-10",/neither|either|each of|singular/],
+   ["trick-11",/synonym|antonym|root|prefix|suffix|phile|ology/],
+   ["trick-12",/series|next number|\d+,\s*\d+,\s*\d+/],
+   ["trick-13",/round\(/],
+   ["trick-14",/\bwith\b|__enter__|__exit__|context manager/],
+   ["trick-15",/bitwise|<<|>>|\^|~|&|\|/],
+   ["trick-16",/hash|__eq__|__hash__|dict key|set/],
+   ["trick-17",/stair|fibonacci|ways to climb/],
+   ["trick-18",/lookup|o\(1\)|o\(n\)|membership/]
+  ]
+  for(const [id,re] of matchers){
+   if(re.test(text)){
+    const found=dojoTricks.find(t=>t.id===id)
+    if(found)return {title:found.title,formula:found.formula||"",summary:found.summary||"",example:found.example||""}
+   }
+  }
+  return null
+ }
+ function conceptFor(item){
+  const resolved=inferModuleId(item)
+  const mod=resolved?moduleMap.get(resolved):null
+  if(mod){
+   return {
+    title:mod.title,
+    analogy:mod.overview?.analogyTitle||"",
+    summary:mod.overview?.paragraphs?.[0]||"",
+    rule:mod.formulas?.rules?.[0]?mod.formulas.rules[0].label+" → "+mod.formulas.rules[0].formula:"",
+    trap:mod.formulas?.traps?.[0]||""
+   }
+  }
+  const les=resolved?lessonMap.get(resolved):null
+  if(les){
+   return {
+    title:les.title,
+    analogy:"",
+    summary:les.intro||"",
+    rule:les.rules?.[0]||"",
+    trap:les.traps?.[0]||""
+   }
+  }
+  if(item.hint){
+   return {title:"Quick Concept Hint",analogy:"",summary:item.hint,rule:"",trap:""}
+  }
+  return null
+ }
+ function trickFor(item,stepIndex=0){
+  if(item.trick)return item.trick
+  const dojoHit=inferDojoTrick(item)
+  if(dojoHit)return dojoHit
+  const resolved=inferModuleId(item)
+  const mod=resolved?moduleMap.get(resolved):null
+  if(mod?.shortcuts?.tricks?.length){
+   const t=mod.shortcuts.tricks[stepIndex%mod.shortcuts.tricks.length]
+   return {title:t.title,formula:"",summary:t.detail,example:t.example}
+  }
+  const les=resolved?lessonMap.get(resolved):null
+  if(les?.tricks?.length){
+   const t=les.tricks[stepIndex%les.tricks.length]
+   return {title:t.title,formula:"",summary:t.detail,example:t.example}
+  }
+  if(item.hint){
+   return {title:"Quick Method",formula:"",summary:item.hint,example:""}
+  }
+  return null
+ }
+ const dojoQuestions=dojoTricks.map(t=>{
+  const subj=dojoSubject(t)
+  return {
+   id:"dojo-"+t.id,
+   subject:subj,
+   topic:t.category.toLowerCase().replace(/[^a-z0-9]+/g,"-"),
+   level:"Intermediate",
+   kind:"trick",
+   prompt:t.drill.prompt,
+   options:t.drill.options,
+   correct:t.drill.correct,
+   steps:[t.drill.explanation],
+   trick:{title:t.title,formula:t.formula||"",summary:t.summary||"",example:t.example||""}
+  }
+ })
+ const hardBank=Array.isArray(api.hardBank)?api.hardBank:[]
+ const arcadeCatalog=Array.isArray(api.arcadeCatalog)?api.arcadeCatalog:[]
+ const arcadeBest=api.arcadeBest||{}
+
+ function drillCard(game){
+  const best=Object.hasOwn(arcadeBest,game.id)?"Best "+arcadeBest[game.id]+"/100":"Play →"
+  return `<a class="w-drill" href="#game/${esc(game.id)}"><strong>${esc(game.title)}</strong><small>${esc(game.description)}</small><span>${esc(best)}</span></a>`
+ }
+ function drillsSection(ids,heading="Quick Skill Drills & Mini-Games",note=""){
+  const items=ids?arcadeCatalog.filter(x=>ids.includes(x.id)):arcadeCatalog
+  if(!items.length)return ""
+  return `<section class="w-drills-panel"><div class="w-drills-head"><h2>${esc(heading)}</h2>${note?'<p>'+esc(note)+'</p>':''}</div><div class="w-drills-grid">${items.map(drillCard).join("")}</div>${!ids?'<div class="w-classic-row"><a class="w-classic-link" href="quest.html">Classic Metropolis · Speed tricks, ciphers &amp; timed arenas →</a></div>':''}</section>`
+ }
+
  function page(content){
   arena?.dispose();arena=null
-  root.innerHTML=`<header><a href="#home">← Evaluatrix</a><strong>Knowledge Warriors</strong><span>Lv. ${1+Math.floor(g.xp/100)} · ${g.coins} coins</span>${btn("settings","Settings")}</header>`+content
+  root.innerHTML=`<header><a href="#home">← Evaluatrix</a><strong>Games &amp; Warriors</strong><span>Lv. ${1+Math.floor(g.xp/100)} · ${g.coins} coins</span>${btn("map","Campaign")}${btn("settings","Settings")}</header>`+content
   window.scrollTo(0,0)
   const title=$("h1,h2")
   if(title){title.tabIndex=-1;title.focus({preventScroll:true})}
  }
+ const clears=()=>Object.keys(g.stars).filter(id=>/^[0-4]\.[0-3]$/.test(id)).length
+ const available=i=>i<3||clears()>=[1,3,5][i-3]
+ const wins=(i)=>[0,1,2,3].reduce((n,m)=>n+(g.stars[i+"."+m]||0),0)
+ const hardCleared=()=>[0,1,2,3,4].filter(w=>!!g.stars[w+".2"]).length
+ const basicsDone=()=>[0,1,2,3,4].filter(w=>!!g.stars[w+".0"]).length
+ const tricksDone=()=>[0,1,2,3,4].filter(w=>!!g.stars[w+".1"]).length
+
  function select(){
   b=null;world=0
   const h=heroes[g.hero]
-  page(`<section class="w-select"><div class="w-preview">${icon(g.hero)}</div><article><small>Master Knowledge. Conquer Kingdoms.</small><h1>Choose your warrior</h1>
+  const pathStrip=`<div class="w-journey-strip" aria-label="Learning progression">
+    <div><strong>1. Basics</strong><small>Learn concepts &amp; rules</small><span>${basicsDone()}/5 kingdoms</span></div>
+    <div><strong>2. Tricks</strong><small>Apply speed shortcuts</small><span>${tricksDone()}/5 kingdoms</span></div>
+    <div><strong>3. Hard Aptitude</strong><small>Exam-level mastery &amp; boss</small><span>${hardCleared()}/5 kingdoms</span></div>
+  </div>`
+  page(`<section class="w-select"><div class="w-preview">${icon(g.hero)}</div><article><small>One unified game · Learn Basics → Tricks → Harder Aptitude</small><h1>Games &amp; Knowledge Warriors</h1>
+  <p>Play through each kingdom to learn the basics first, master speed tricks next, and unlock harder aptitude battles and bosses once you are ready.</p>
   <div class="w-roster">${heroes.map(([name],i)=>btn("hero-"+i,icon(i)+name+(available(i)?"":" · "+[1,3,5][i-3]+(i===3?" clear":" clears")),"",(available(i)?"":"disabled ")+'aria-pressed="'+(i===g.hero)+'"')).join("")}</div>
-  <h2>${h[1]}</h2><p>${h[2]}</p><div class="w-stats"><span>100 HP</span><span>${15+h[3]} Attack</span><span>${10+h[4]} Defense</span></div><p>${h[5]} · ${powers[g.hero]}</p>${btn("map","Enter campaign","w-main")}</article></section>`)
+  <h2>${h[1]}</h2><p>${h[2]}</p><div class="w-stats"><span>100 HP</span><span>${15+h[3]} Attack</span><span>${10+h[4]} Defense</span><span>${hardBank.length} Hard Aptitude Qs</span></div><p>${h[5]} · ${powers[g.hero]}</p>
+  <div class="w-cta-row">${btn("map","Enter campaign","w-main")}${btn("quests","Quests & Mastery")}${btn("shop","Armory")}</div></article></section>
+  <div class="w-hub-below">${pathStrip}${drillsSection(null,"Quick Skill Drills & Arcade","Practice fast calculations, series, coding, SQL, and grammar right alongside your campaign.")}</div>`)
   scene()
  }
- const catalog=worlds.slice(0,4).flatMap(([, ,subject])=>api.poolFor(subject).map(item=>({...item,subject,topic:item.topic||subject+"-general",id:String(item.id),level:item.level||levels[0]}))).concat(supplements())
- const clears=()=>Object.keys(g.stars).filter(id=>/^[0-4]\.[0-3]$/.test(id)).length
- const available=i=>i<3||clears()>=[1,3,5][i-3]
- const card=(id,title,info,disabled=false)=>btn(id,"<strong>"+esc(title)+"</strong><small>"+esc(info)+"</small>","",disabled?"disabled":"")
- const wins=(i)=>[0,1,2,3].reduce((n,m)=>n+(g.stars[i+"."+m]||0),0)
+ const catalog=worlds.slice(0,4).flatMap(([, ,subject])=>api.poolFor(subject).map(item=>({...item,subject,topic:item.topic||subject+"-general",id:String(item.id),level:item.level||levels[0]}))).concat(supplements(),dojoQuestions,hardBank)
+ const card=(id,title,info,disabled=false,badge="")=>btn(id,(badge?'<em class="w-badge">'+esc(badge)+'</em>':'')+"<strong>"+esc(title)+"</strong><small>"+esc(info)+"</small>","",disabled?"disabled":"")
+
  function map(){
   b=null;music()
-  page(`<section class="w-map"><h1>Choose a kingdom</h1><div class="w-regions">${worlds.map(([name,subject],i)=>{
+  page(`<section class="w-map"><h1>Choose a kingdom</h1><p>Each kingdom progresses in order: <strong>Basics</strong> → <strong>Tricks</strong> → <strong>Main Aptitude (Hard)</strong> → <strong>Boss</strong>.</p><div class="w-regions">${worlds.map(([name,subject],i)=>{
    const open=unlocked(g.stars,i,0)
-   return btn("region-"+i,icon(i)+"<strong>"+name+"</strong><small>"+subject+"</small><span>"+(open?(g.stars[i+".3"]?"Cleared · ":"")+wins(i)+"/12 ★":"Locked")+"</span>","",open?"":"disabled")
-  }).join("")}</div>${btn("select","Change warrior")}${btn("quests","Learning quests")}${btn("shop","Armory")}</section>`)
+   const stepDone=[0,1,2,3].filter(m=>!!g.stars[i+"."+m]).length
+   return btn("region-"+i,icon(i)+"<strong>"+name+"</strong><small>"+subject+"</small><span>"+(open?(g.stars[i+".3"]?"Cleared · ":"")+stepDone+"/4 stages · "+wins(i)+"/12 ★":"Locked")+"</span>","",open?"":"disabled")
+  }).join("")}</div>
+  <div class="w-map-actions">${btn("select","Warrior & Skill Drills")}${btn("quests","Learning quests")}${btn("shop","Armory")}</div>
+  ${drillsSection(null,"Skill Drills & Classic Arcade","Jump into any quick drill game without leaving the hub.")}</section>`)
  }
- const missionNames=()=>["Standard Battle","Speed Challenge",world===2?"Debugging Dungeon":world===1?"Puzzle Arena":"Survival Mode","Boss Battle","Training Ground","Mistake Revenge","Daily Quest","Weekly Challenge"]
+ const missionNames=()=>["Basics Arena","Tricks Dojo","Main Aptitude (Hard)","Boss Battle","Training Ground","Mistake Revenge","Daily Quest","Weekly Challenge"]
  const health=()=>[100,130,230,400+world*25,100,120,150,280][mission]
  function key(){
   const now=new Date()
   const day=Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000)
   return mission>=6?"event."+mission+"."+(mission===6?day:Math.floor((day+3)/7)):world+"."+mission
  }
- function enemy(){return b.boss?worlds[world][3]:["","Swift ","Elite "][mission%3]+worlds[world][4]}
+ function enemy(){
+  if(b.boss)return worlds[world][3]
+  if(mission===0)return "Novice "+worlds[world][4]
+  if(mission===1)return "Trickster "+worlds[world][4]
+  if(mission===2)return "Elite "+worlds[world][4]
+  return ["","Swift ","Elite "][mission%3]+worlds[world][4]
+ }
+ function progressBar(w){
+  return `<ol class="w-path-bar" aria-label="Kingdom mastery path">${stageMeta.map((s,i)=>{
+   const done=!!g.stars[w+"."+i]
+   const open=unlocked(g.stars,w,i)
+   const cls=done?"is-done":open?"is-open":"is-locked"
+   return `<li class="${cls}"><span>${done?"✓":i+1}</span><strong>${esc(s.short)}</strong><small>${done?"★".repeat(g.stars[w+"."+i]):open?"Ready":"Locked"}</small></li>`
+  }).join("")}</ol>`
+ }
  function menu(){
   b=null;music()
   const w=worlds[world]
-  page(`<section class="w-menu"><h1>${w[0]}</h1><p>${w[1]} · ${wins(world)}/12 stars</p><div class="w-grid">${missionNames().map((name,i)=>{
-   const open=i>=4||unlocked(g.stars,world,i)
-   const detail=["100 HP","130 HP · 20 seconds",world===1||world===2?"230 HP · Elite":"230 HP · Attacks grow stronger",w[3]+" · "+w[5],"Untimed · Practice","All subjects · Missed questions","Mixed · 150 HP","Mixed · Elite"][i]
-   return card("play-"+i,name,open?detail+" "+"★".repeat(g.stars[world+"."+i]||0):"Clear the previous mission",!open)
-  }).join("")}</div>${btn("map","World map")}${btn("shop","Armory")}</section>`)
+  const details=[
+   "100 HP · Untimed · Concept cards & core rules",
+   "130 HP · Learn & apply speed shortcuts",
+   "230 HP · Harder aptitude questions · "+(unlocked(g.stars,world,2)?"Ready":"Complete Basics & Tricks first"),
+   w[3]+" · Multi-phase · "+w[5],
+   "Untimed · Warm up basics & tricks",
+   "All subjects · Missed questions",
+   "Mixed · 150 HP",
+   "Mixed · Harder aptitude"
+  ]
+  const badges=["Step 1 · Learn","Step 2 · Shortcuts","Step 3 · Harder","Step 4 · Capstone","Warm-up","Review","Daily","Weekly"]
+  const lockMsg=[
+   "Clear the previous kingdom's boss",
+   "Complete Basics Arena first",
+   "Complete Basics & Tricks first",
+   "Complete Main Aptitude (Hard) first"
+  ]
+  page(`<section class="w-menu"><h1>${w[0]}</h1><p>${w[1]} · ${wins(world)}/12 stars</p>
+  ${progressBar(world)}
+  <h2>Core Mastery Path</h2>
+  <div class="w-grid">${[0,1,2,3].map(i=>{
+   const open=unlocked(g.stars,world,i)
+   return card("play-"+i,missionNames()[i],open?details[i]+" "+("★".repeat(g.stars[world+"."+i]||0)):lockMsg[i],!open,badges[i])
+  }).join("")}</div>
+  <h2>Practice &amp; Challenges</h2>
+  <div class="w-grid">${[4,5,6,7].map(i=>card("play-"+i,missionNames()[i],details[i],false,badges[i])).join("")}</div>
+  <div class="w-map-actions">${btn("map","World map")}${btn("shop","Armory")}${btn("quests","Quests")}</div>
+  ${drillsSection(worldDrills[world],"Related Skill Drills for "+w[0],"Sharpen this kingdom's speed with short arcade mini-games.")}</section>`)
  }
  function shop(){
   b=null;music()
@@ -301,7 +542,31 @@ function mount(root,api){
   b.survival=mission===2&&world!==1&&world!==2
   b.world=world;b.id=key();b.boss=mission===3;b.startXP=g.xp
   const missed=new Set([...g.mistakes,...api.missed.map(String)])
-  b.bank=catalog.filter(x=>mission===5?missed.has(x.id):mission===2&&world===2?x.topic==="debug":mission>=6||world===4||x.subject===worlds[world][2])
+  const subj=worlds[world][2]
+  if(mission===5){
+   b.bank=catalog.filter(x=>missed.has(x.id))
+  }else if(mission>=6||world===4){
+   b.bank=catalog.filter(x=>mission===7?(x.hard||x.level==="Challenge"||x.level==="Intermediate"):true)
+  }else if(mission===0){
+   // Stage 1: Basics — Beginner questions & concept fundamentals (no hard Level-2)
+   const basics=catalog.filter(x=>x.subject===subj&&!x.hard&&x.kind!=="trick"&&x.level==="Beginner")
+   b.bank=basics.length?basics:catalog.filter(x=>x.subject===subj&&!x.hard)
+  }else if(mission===1){
+   // Stage 2: Tricks — Dojo trick drills first, supplemented by module shortcut questions
+   const drills=catalog.filter(x=>x.subject===subj&&x.kind==="trick")
+   const withTricks=catalog.filter(x=>x.subject===subj&&!x.hard&&x.kind!=="trick"&&(moduleMap.has(x.topic)||lessonMap.has(x.topic)))
+   b.bank=[...drills,...withTricks]
+   if(!b.bank.length)b.bank=catalog.filter(x=>x.subject===subj&&!x.hard)
+  }else if(mission===2){
+   // Stage 3: Main Aptitude (Hard) — Level-2 harder aptitude & Challenge/Intermediate
+   const harder=catalog.filter(x=>x.subject===subj&&(x.hard||x.level==="Challenge"||(world===2&&x.topic==="debug")))
+   const fallback=catalog.filter(x=>x.subject===subj&&x.level==="Intermediate")
+   b.bank=harder.length?harder:fallback.length?fallback:catalog.filter(x=>x.subject===subj)
+  }else{
+   // Stage 4: Grand Boss — escalating across Intermediate, Challenge, and Hard Level-2
+   b.bank=catalog.filter(x=>x.subject===subj&&(x.hard||x.level!=="Beginner"))
+   if(!b.bank.length)b.bank=catalog.filter(x=>x.subject===subj)
+  }
   if(mission===5&&b.bank.length)b.max=b.foe=Math.min(120,15*b.bank.length)
   if(!b.bank.length){
    b=null
@@ -313,12 +578,32 @@ function mount(root,api){
  function draw(){
   if(!pool.length)pool=[...b.bank]
   const mixed=mission>=6||world===4&&mission!==5
-  const stats=g.mastery[worlds[mixed?b.total%4:world][2]]||[0,0]
-  const skill=(stats[0]+1)/(stats[1]+2)
-  const tier=Math.max(b.phase-1,world===4||mission===7?1:0,skill>.84?2:skill>.55?1:0)
-  const subset=mixed?pool.filter(x=>x.subject===worlds[b.total%4][2]):[]
+  const targetSubj=worlds[mixed?b.total%4:world][2]
+  const subset=mixed?pool.filter(x=>x.subject===targetSubj):[]
   const eligible=subset.length?subset:pool
-  const matches=eligible.filter(x=>levels.indexOf(x.level)===tier)
+  let matches=[]
+  if(mission===0){
+   matches=eligible.filter(x=>x.level==="Beginner"&&!x.hard)
+  }else if(mission===1){
+   // Alternate/prioritize dojo trick drills in Tricks Dojo so student sees fresh shortcuts
+   const drills=eligible.filter(x=>x.kind==="trick")
+   matches=drills.length?drills:eligible
+  }else if(mission===2){
+   // Prioritize hard Level-2 questions, then Challenge
+   const hard=eligible.filter(x=>x.hard)
+   const chal=eligible.filter(x=>x.level==="Challenge")
+   matches=hard.length?hard:chal.length?chal:eligible
+  }else if(mission===3){
+   // Boss escalates by phase: Phase 1 Intermediate -> Phase 2 Challenge -> Phase 3 Hard Level-2
+   if(b.phase===3)matches=eligible.filter(x=>x.hard||x.level==="Challenge")
+   else if(b.phase===2)matches=eligible.filter(x=>x.level==="Challenge"||x.hard)
+   else matches=eligible.filter(x=>x.level==="Intermediate")
+  }else{
+   const stats=g.mastery[targetSubj]||[0,0]
+   const skill=(stats[0]+1)/(stats[1]+2)
+   const tier=Math.max(b.phase-1,world===4||mission===7?1:0,skill>.84?2:skill>.55?1:0)
+   matches=eligible.filter(x=>levels.indexOf(x.level)===tier)
+  }
   const choices=matches.length?matches:eligible
   const index=mission>=6?(Number(b.id.split(".").pop())*37+b.total*17)%choices.length:Math.floor(Math.random()*choices.length)
   const item=choices[index]
@@ -329,15 +614,36 @@ function mount(root,api){
   const bar=(i,name,n,max,player=false)=>`<article>${icon(i)}<strong>${esc(name)}</strong><span>${n} / ${max} HP</span><progress aria-label="${esc(name)} health" max="${max}" value="${n}"></progress>${player?`<progress class="energy" value="${b.energy}" max="5" aria-label="Energy"></progress>`:""}</article>`
   $(".w-hud").innerHTML=bar(g.hero,(api.name&&api.name!=="Learner"?api.name.slice(0,18):heroes[g.hero][1])+" · Lv. "+(1+Math.floor(g.xp/100)),b.hp,100,true)+btn("settings","Pause")+bar(world,enemy()+" · Lv. "+(world*4+mission+1),b.foe,b.max)
  }
+ function coachCard(){
+  if(mission===0||mission===4){
+   const c=conceptFor(q)
+   if(!c)return ""
+   return `<aside class="w-coach is-basics" aria-label="Basics concept guide"><strong>Basics Guide · ${esc(c.title)}</strong>${c.rule?'<p><b>Key rule:</b> '+esc(c.rule)+'</p>':''}${c.summary?'<p>'+esc(c.summary)+'</p>':''}${c.trap?'<p class="w-trap"><b>Watch out:</b> '+esc(c.trap)+'</p>':''}</aside>`
+  }
+  if(mission===1){
+   const t=trickFor(q,b.total)
+   if(!t)return ""
+   return `<aside class="w-coach is-trick" aria-label="Speed trick scroll"><strong>Speed Trick · ${esc(t.title)}</strong>${t.formula?'<p class="w-formula"><code>'+esc(t.formula)+'</code></p>':''}${t.summary?'<p>'+esc(t.summary)+'</p>':''}${t.example?'<p class="w-example"><b>Example:</b> '+esc(t.example)+'</p>':''}</aside>`
+  }
+  if(mission===2||mission===3){
+   const t=trickFor(q,b.total)
+   if(!t)return ""
+   return `<details class="w-coach w-recall"><summary>Recall a speed trick (optional)</summary><strong>${esc(t.title)}</strong>${t.formula?'<p class="w-formula"><code>'+esc(t.formula)+'</code></p>':''}${t.summary?'<p>'+esc(t.summary)+'</p>':''}</details>`
+  }
+  return ""
+ }
  function next(){
   b.lock=false
   q=draw()
-  active=0;remaining=(mission===1?20:60)+(g.items.includes("helmet")?5:0)-(b.boss&&world===2&&b.phase>1?12:0);b.drank=false;last=idle=performance.now()
+  active=0;remaining=(mission===1?35:mission===2?45:60)+(g.items.includes("helmet")?5:0)-(b.boss&&world===2&&b.phase>1?12:0);b.drank=false;last=idle=performance.now()
   if(!$(".w-stage")){
    page('<section class="w-battle"><div class="w-stage"></div><div class="w-hud"></div><form class="w-question"></form></section>')
    scene()
   }
-  $(".w-question").innerHTML=`<div class="w-meta"><span>${b.boss?"Phase "+b.phase+" · ":""}${b.right}/${b.total} correct</span><span>${esc(q.level||"Beginner")}</span><span>Combo ×${b.combo}</span><span class="w-clock"></span></div>
+  const stageLabel=mission<4?stageMeta[mission].label:missionNames()[mission]
+  const tierLabel=q.hard?"Hard Aptitude":q.kind==="trick"?"Speed Trick":(q.level||"Beginner")
+  $(".w-question").innerHTML=`<div class="w-meta"><span>${esc(b.boss?"Phase "+b.phase+" · ":stageLabel+" · ")}${b.right}/${b.total} correct</span><span>${esc(tierLabel)}</span><span>Combo ×${b.combo}</span><span class="w-clock"></span></div>
+  ${coachCard()}
   <h2>${esc(q.prompt)}</h2>${q.code?"<pre>"+esc(q.code.join("\n"))+"</pre>":""}
   <div class="w-options">${numeric()?'<input aria-label="Numerical answer" placeholder="Enter a number" inputmode="decimal" required maxlength="32"><button>Strike</button>':q.options.map((o,i)=>btn("answer-"+i,"ABCD"[i]+". "+esc(o))).join("")}</div><div class="w-tools"></div>`
   hud();tools();tick()
@@ -345,7 +651,7 @@ function mount(root,api){
   $(".w-question h2").focus({preventScroll:true})
   if($(".w-stage").getBoundingClientRect().top<0)$(".w-stage").scrollIntoView()
  }
- const numeric=()=>q.subject==="quant"&&!/which|following|nearest|select|closest/i.test(q.prompt)&&b.total%3===1&&checkNumber(String(q.options[q.correct]),q.options[q.correct])
+ const numeric=()=>mission===2&&q.subject==="quant"&&!/which|following|nearest|select|closest/i.test(q.prompt)&&b.total%3===1&&checkNumber(String(q.options[q.correct]),q.options[q.correct])
  root.onsubmit=e=>{
   e.preventDefault()
   if(!b||b.lock||!$(".w-options input"))return
@@ -375,8 +681,10 @@ function mount(root,api){
     const result=b.hp?"win":"lose"
     arena?.play(result,b.phase);cue(result)
    }else if(old!==b.phase)arena?.play("phase",b.phase)
+   const takeTrick=mission<=1?trickFor(q,b.total):null
+   const trickNote=takeTrick?`<p class="w-takeaway"><b>Quick trick:</b> ${esc(takeTrick.title)}${takeTrick.formula?" ("+esc(takeTrick.formula)+")":""}</p>`:""
    $(".w-tools").replaceChildren()
-   $(".w-options").innerHTML=`<div role="status"><strong>${right?"Hit":i===-1?"Time expired":"Miss"} · −${damage} HP · +${gained} XP · Correct answer: ${esc(q.options[q.correct])}</strong><p>${esc(q.steps.join(" "))}</p>${old!==b.phase?"<p>Phase "+b.phase+" · The boss grows stronger.</p>":""}${btn("next",b.hp&&b.foe?"Next question":"See results","w-main")}</div>`
+   $(".w-options").innerHTML=`<div role="status"><strong>${right?"Hit":i===-1?"Time expired":"Miss"} · −${damage} HP · +${gained} XP · Correct answer: ${esc(q.options[q.correct])}</strong><p>${esc((q.steps||[]).join(" "))}</p>${trickNote}${old!==b.phase?"<p>Phase "+b.phase+" · The boss grows stronger with harder aptitude questions.</p>":""}${btn("next",b.hp&&b.foe?"Next question":"See results","w-main")}</div>`
    if(!paused)$(".w-options button").focus()
   },settings.reduced?200:960)
  }
@@ -420,12 +728,12 @@ function mount(root,api){
    return "<p>"+name+" · "+(total?right+"/"+total+" correct":"No attempts")+"</p>"
   }).join("")
   page(`<section class="w-menu"><h1>Learning quests</h1>
-  <p>${ranks[Math.min(8,Math.floor(g.xp/100))]} · ${g.xp} XP · ${clears()} campaign victories</p>
+  <p>${ranks[Math.min(8,Math.floor(g.xp/100))]} · ${g.xp} XP · ${clears()} campaign victories · ${api.badgeCount||0} hub badges</p>
   <p>Each quest awards 20 XP and a potion once.</p>
   <div class="w-grid">${quests.map(([id,title],i)=>card("quest-"+i,title,g.claimed.includes(id)?"Claimed":eligible(id)?"Claim reward":"Open Learning Hub",g.claimed.includes(id))).join("")}</div>
   <h2>Subject mastery</h2>${mastery}
   <h2>Recent battles</h2>${g.history.slice(-5).reverse().map(h=>"<p>"+esc(new Date(h.at).toLocaleDateString())+" · "+(h.won?"Victory":"Defeat")+" · "+h.score+"% correct</p>").join("")||"<p>No battles yet.</p>"}
-  ${btn("map","World map")}</section>`)
+  ${btn("map","World map")}${btn("select","Hub & Skill Drills")}</section>`)
  }
  function claim(i){
   const [id,,route]=quests[i]
@@ -437,9 +745,10 @@ function mount(root,api){
  }
  function results(){
   const coins=b.coins
-  const nextStage=b.hp&&mission<3?btn("advance","Next mission","w-main"):""
+  const nextStage=b.hp&&mission<3?btn("advance","Next stage: "+stageMeta[mission+1].name,"w-main"):""
+  const unlockNote=b.hp&&mission===1?"<p class=\"w-unlock-note\">Basics &amp; Tricks complete! <strong>Main Aptitude (Hard)</strong> is now unlocked.</p>":b.hp&&mission===0?"<p class=\"w-unlock-note\">Basics complete! <strong>Tricks Dojo</strong> is now unlocked.</p>":""
   const award=b.hp?"<p>"+"★".repeat(g.stars[b.id])+" · "+(b.boss?world===4?"All kingdoms conquered":worlds[world+1][0]+" unlocked":missionNames()[mission])+"</p>":""
-  page(`<section class="w-menu"><h1>${b.hp?"Victory":"Defeat"}</h1>${award}<p>${b.right} / ${b.total} correct · +${coins} coins · +${g.xp-b.startXP} XP</p>${nextStage}${btn("play","Retry")}${btn("menu","Missions")}${btn("map","World map")}</section>`)
+  page(`<section class="w-menu"><h1>${b.hp?"Victory":"Defeat"}</h1>${award}${unlockNote}<p>${b.right} / ${b.total} correct · +${coins} coins · +${g.xp-b.startXP} XP</p>${nextStage}${btn("play","Retry")}${btn("menu","Stages")}${btn("map","World map")}</section>`)
  }
  function click(e){
   const action=e.target.closest("[data-w]")?.dataset.w
