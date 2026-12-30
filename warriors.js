@@ -227,7 +227,7 @@ function mount(root,api){
   }
   dialog.showModal()
  }
- const untimed=()=>settings.untimed||mission===0||mission===4
+ const untimed=()=>settings.untimed||mission===0||mission===1||mission===4
  function tools(){
   const h=g.hero
   $(".w-tools").innerHTML=btn("power",heroes[h][5]+" · "+(b.power!==null?"Armed":b.energy===5?"Use now":b.energy+"/5"),"",b.power!==null||b.energy<5||h===5&&b.revived||h===1&&untimed()?"disabled":"")+
@@ -372,6 +372,7 @@ function mount(root,api){
   return null
  }
  function trickFor(item,stepIndex=0){
+  if(item.guide)return {title:item.guide.title,summary:item.guide.trick,formula:item.guide.formula,example:item.guide.example.join(" ")}
   if(item.trick)return item.trick
   const dojoHit=inferDojoTrick(item)
   if(dojoHit)return dojoHit
@@ -442,15 +443,16 @@ function mount(root,api){
     <div><strong>2. Tricks</strong><small>Apply speed shortcuts</small><span>${tricksDone()}/5 kingdoms</span></div>
     <div><strong>3. Hard Aptitude</strong><small>Exam-level mastery &amp; boss</small><span>${hardCleared()}/5 kingdoms</span></div>
   </div>`
-  page(`<section class="w-select"><div class="w-preview">${icon(g.hero)}</div><article><small>One unified game · Learn Basics → Tricks → Harder Aptitude</small><h1>Games &amp; Knowledge Warriors</h1>
-  <p>Play through each kingdom to learn the basics first, master speed tricks next, and unlock harder aptitude battles and bosses once you are ready.</p>
+  page(`<section class="w-select"><div class="w-preview">${icon(g.hero)}</div><article><small>Games · Knowledge Warriors</small><h1>Choose your warrior</h1>
+  <p>Start with untimed battles. Learn a rule, practise a shortcut and unlock interview questions. <a href="#aptitude">Explore all 28 topics</a></p>
   <div class="w-roster">${heroes.map(([name],i)=>btn("hero-"+i,icon(i)+name+(available(i)?"":" · "+[1,3,5][i-3]+(i===3?" clear":" clears")),"",(available(i)?"":"disabled ")+'aria-pressed="'+(i===g.hero)+'"')).join("")}</div>
-  <h2>${h[1]}</h2><p>${h[2]}</p><div class="w-stats"><span>100 HP</span><span>${15+h[3]} Attack</span><span>${10+h[4]} Defense</span><span>${hardBank.length} Hard Aptitude Qs</span></div><p>${h[5]} · ${powers[g.hero]}</p>
+  <h2>${h[1]}</h2><p>${h[2]}</p><div class="w-stats"><span>100 HP</span><span>${15+h[3]} Attack</span><span>${10+h[4]} Defense</span><span>${hardBank.length+guided.filter(x=>x.hard).length} Hard Aptitude Qs</span></div><p>${h[5]} · ${powers[g.hero]}</p>
   <div class="w-cta-row">${btn("map","Enter campaign","w-main")}${btn("quests","Quests & Mastery")}${btn("shop","Armory")}</div></article></section>
   <div class="w-hub-below">${pathStrip}${drillsSection(null,"Quick Skill Drills & Arcade","Practice fast calculations, series, coding, SQL, and grammar right alongside your campaign.")}</div>`)
   scene()
  }
- const catalog=worlds.slice(0,4).flatMap(([, ,subject])=>api.poolFor(subject).map(item=>({...item,subject,topic:item.topic||subject+"-general",id:String(item.id),level:item.level||levels[0]}))).concat(supplements(),dojoQuestions,hardBank)
+ const guided=api.guided||[]
+ const catalog=worlds.slice(0,4).flatMap(([, ,subject])=>api.poolFor(subject).map(item=>({...item,subject,topic:item.topic||subject+"-general",id:String(item.id),level:item.level||levels[0]}))).concat(supplements(),dojoQuestions,hardBank,guided)
  const card=(id,title,info,disabled=false,badge="")=>btn(id,(badge?'<em class="w-badge">'+esc(badge)+'</em>':'')+"<strong>"+esc(title)+"</strong><small>"+esc(info)+"</small>","",disabled?"disabled":"")
 
  function map(){
@@ -490,7 +492,7 @@ function mount(root,api){
   const w=worlds[world]
   const details=[
    "100 HP · Untimed · Concept cards & core rules",
-   "130 HP · Learn & apply speed shortcuts",
+   "130 HP · Untimed · Apply shortcuts",
    "230 HP · Harder aptitude questions · "+(unlocked(g.stars,world,2)?"Ready":"Complete Basics & Tricks first"),
    w[3]+" · Multi-phase · "+w[5],
    "Untimed · Warm up basics & tricks",
@@ -513,7 +515,7 @@ function mount(root,api){
    return card("play-"+i,missionNames()[i],open?details[i]+" "+("★".repeat(g.stars[world+"."+i]||0)):lockMsg[i],!open,badges[i])
   }).join("")}</div>
   <h2>Practice &amp; Challenges</h2>
-  <div class="w-grid">${[4,5,6,7].map(i=>card("play-"+i,missionNames()[i],details[i],false,badges[i])).join("")}</div>
+  <div class="w-grid">${[4,5,6,7].map(i=>card("play-"+i,missionNames()[i],i===7&&!unlocked(g.stars,world,2)?lockMsg[2]:details[i],i===7&&!unlocked(g.stars,world,2),badges[i])).join("")}</div>
   <div class="w-map-actions">${btn("map","World map")}${btn("shop","Armory")}${btn("quests","Quests")}</div>
   ${drillsSection(worldDrills[world],"Related Skill Drills for "+w[0],"Sharpen this kingdom's speed with short arcade mini-games.")}</section>`)
  }
@@ -537,6 +539,7 @@ function mount(root,api){
  }
  function play(){
   if(mission<4&&!unlocked(g.stars,world,mission))return
+  if(mission===7&&!unlocked(g.stars,world,2))return
   b=start(health(),g.hero,g.items)
   b.energy=+g.items.includes("artifact")
   b.survival=mission===2&&world!==1&&world!==2
@@ -545,8 +548,14 @@ function mount(root,api){
   const subj=worlds[world][2]
   if(mission===5){
    b.bank=catalog.filter(x=>missed.has(x.id))
-  }else if(mission>=6||world===4){
-   b.bank=catalog.filter(x=>mission===7?(x.hard||x.level==="Challenge"||x.level==="Intermediate"):true)
+  }else if(world===0&&mission<2&&guided.length){
+   b.bank=guided.filter(x=>x.tier===mission)
+   const cleared=new Set(g.answers.filter(a=>a.correct).map(a=>a.id))
+   b.bank.sort((a,z)=>Number(cleared.has(a.id))-Number(cleared.has(z.id)))
+  }else if(mission===4||mission===6){
+   b.bank=catalog.filter(x=>(mission===6||world===4||x.subject===subj)&&!x.hard&&x.level==="Beginner")
+  }else if(mission===7||world===4){
+   b.bank=catalog.filter(x=>mission===0?x.level==="Beginner":mission===1?x.level==="Intermediate":mission===2?x.hard||x.level==="Challenge":x.level!=="Beginner")
   }else if(mission===0){
    // Stage 1: Basics — Beginner questions & concept fundamentals (no hard Level-2)
    const basics=catalog.filter(x=>x.subject===subj&&!x.hard&&x.kind!=="trick"&&x.level==="Beginner")
@@ -555,7 +564,7 @@ function mount(root,api){
    // Stage 2: Tricks — Dojo trick drills first, supplemented by module shortcut questions
    const drills=catalog.filter(x=>x.subject===subj&&x.kind==="trick")
    const withTricks=catalog.filter(x=>x.subject===subj&&!x.hard&&x.kind!=="trick"&&(moduleMap.has(x.topic)||lessonMap.has(x.topic)))
-   b.bank=[...drills,...withTricks]
+   b.bank=[...drills,...withTricks.filter(x=>x.level!=="Challenge")]
    if(!b.bank.length)b.bank=catalog.filter(x=>x.subject===subj&&!x.hard)
   }else if(mission===2){
    // Stage 3: Main Aptitude (Hard) — Level-2 harder aptitude & Challenge/Intermediate
@@ -577,6 +586,7 @@ function mount(root,api){
  }
  function draw(){
   if(!pool.length)pool=[...b.bank]
+  if(world===0&&mission<2&&guided.length)return pool.shift()
   const mixed=mission>=6||world===4&&mission!==5
   const targetSubj=worlds[mixed?b.total%4:world][2]
   const subset=mixed?pool.filter(x=>x.subject===targetSubj):[]
@@ -615,6 +625,12 @@ function mount(root,api){
   $(".w-hud").innerHTML=bar(g.hero,(api.name&&api.name!=="Learner"?api.name.slice(0,18):heroes[g.hero][1])+" · Lv. "+(1+Math.floor(g.xp/100)),b.hp,100,true)+btn("settings","Pause")+bar(world,enemy()+" · Lv. "+(world*4+mission+1),b.foe,b.max)
  }
  function coachCard(){
+  if(q.guide&&(mission<2||mission===4||mission===6)){
+   const guide=q.guide,shortcut=mission===1
+   return `<aside class="w-coach ${shortcut?"is-trick":"is-basics"}"><strong>${shortcut?"Shortcut":"Basics"} · ${esc(guide.title)}</strong>
+    <p>${esc(shortcut?guide.trick:guide.concept)}</p><p class="w-formula">${esc(guide.formula)}</p>
+    <details><summary>See a worked example</summary><p>${esc(guide.example.join(" "))}</p><p>${esc(guide.trap)}</p></details></aside>`
+  }
   if(mission===0||mission===4){
    const c=conceptFor(q)
    if(!c)return ""
@@ -651,7 +667,7 @@ function mount(root,api){
   $(".w-question h2").focus({preventScroll:true})
   if($(".w-stage").getBoundingClientRect().top<0)$(".w-stage").scrollIntoView()
  }
- const numeric=()=>mission===2&&q.subject==="quant"&&!/which|following|nearest|select|closest/i.test(q.prompt)&&b.total%3===1&&checkNumber(String(q.options[q.correct]),q.options[q.correct])
+ const numeric=()=>!q.guide&&mission===2&&q.subject==="quant"&&!/which|following|nearest|select|closest/i.test(q.prompt)&&b.total%3===1&&checkNumber(String(q.options[q.correct]),q.options[q.correct])
  root.onsubmit=e=>{
   e.preventDefault()
   if(!b||b.lock||!$(".w-options input"))return
@@ -663,7 +679,7 @@ function mount(root,api){
   const action=right?([0,4].includes(b.power)?"special":"hit"):b.power===2?"block":"hurt"
   const damage=strike(b,right,Math.max(0,["Beginner","Intermediate","Challenge"].indexOf(q.level)))
   $(".w-question").querySelectorAll("button,input").forEach(el=>el.disabled=true)
-  const gained=record(right)
+  const gained=record(right,i)
   if(!settings.reduced&&$(".w-stage").getBoundingClientRect().bottom<180)$(".w-stage").scrollIntoView()
   arena?.play(action,b.phase)
   impact=setTimeout(()=>{
@@ -688,7 +704,7 @@ function mount(root,api){
    if(!paused)$(".w-options button").focus()
   },settings.reduced?200:960)
  }
- function record(right){
+ function record(right,choice){
   const at=Date.now()
   const gained=right?[5,8,12][Math.max(0,levels.indexOf(q.level))]:0
   const before=g.xp
@@ -710,7 +726,7 @@ function mount(root,api){
    g.history=[...g.history.slice(-99),{id:b.id,at,won:!!b.hp,score}]
   }
   api.save(g)
-  api.answer(q.subject,q.id,right,active)
+  api.answer(q.subject,q.id,right,active,choice)
   if(done)api.finish(score,b.seconds)
   return gained
  }
@@ -762,7 +778,7 @@ function mount(root,api){
   if(key==="answer")answer(+id)
   if(key==="next")b.hp&&b.foe?next():results()
   if(key==="exit"){clearTimeout(delay);clearTimeout(impact);paused=false;menu()}
-  if(key==="map"){api.save(g);map()}
+  if(key==="map"){clearTimeout(impact);clearTimeout(delay);api.save(g);map()}
   if(key==="region"){world=+id;menu()}
   if(key==="select")select()
   if(key==="menu")menu()

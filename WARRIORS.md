@@ -1,6 +1,16 @@
 ﻿# Evaluatrix · Knowledge Warriors
 
-Open `index.html#warriors` or use Knowledge Warriors in the navigation or Games. Select a warrior and kingdom, then enter a mission. Enter and Space activate focused controls. Pause opens sound, graphics, motion, timing and exit controls. Each explanation remains visible until you advance.
+Open `index.html#games` or choose Games. Existing `#warriors` bookmarks also work. Select a warrior and kingdom, then enter a mission. Enter and Space activate focused controls. Pause opens sound, graphics, motion, timing and exit controls. Each explanation remains visible until you advance.
+
+## Aptitude learning path
+
+Home and Learn show the next unsolved step in the 28-topic quantitative course. Open `#aptitude` for the complete outline and 44 short reasoning and English revision exercises. Each topic has a concept, formula, worked example, two shortcuts and a common mistake. Answer the basic question to open shortcut practice, then answer that to unlock the interview question. Completing all 84 questions unlocks a timed ten-question review sampled from the completed challenges.
+
+The reference for topic selection was the [GeeksforGeeks aptitude index](https://www.geeksforgeeks.org/aptitude/aptitude-questions-and-answers/) and its topic pages. The lessons, illustrations in words and exercises are original. The course covers the topic categories and a selection of techniques. It does not mirror the source site's complete bank.
+
+`aptitude-maths.js` and `aptitude-advanced.js` contain the numerical lessons. `aptitude-revision.js` provides optional methods and self-checks. `aptitude.js` generates stable question IDs and answer positions, controls the gates and renders the steps. `path.css` styles the course. Use `npm run test:aptitude` for the Chrome flow. `npm test` includes the bank checks.
+
+Games uses the same guided material for the Kingdom of Numbers. Basics and Tricks are untimed. Win both to unlock hard battles and the weekly challenge. Each fight lasts until one fighter falls. Replaying prioritises problems without recent correct answers. Solved guided questions count toward course progress even when answered in battle. Existing combat, rewards and other game modes remain in place.
 
 ## Campaign
 
@@ -10,7 +20,7 @@ Three consecutive correct answers cause a critical and seven a triple hit. Five 
 
 ## Runtime and files
 
-- `home.js`, `index.html`, `study.js` provide navigation, scripts, styles, route lifecycle, lesson pools, account state and activity callbacks. `warriors.js` owns combat, adaptive selection, quests, shop, feedback, timers and audio. `warriors.css` includes an original inline vector map. The four pools expose 185 distinct questions. Fifteen original true/false and debugging prompts supplement these. Code is displayed as escaped text and never executed.
+- `home.js`, `index.html`, `study.js` provide navigation, scripts, styles, route lifecycle, lesson pools, account state and activity callbacks. `warriors.js` owns combat, adaptive selection, quests, shop, feedback, timers and audio. `warriors.css` includes an original inline vector map. Guided questions supplement the existing practice bank, speed drills, Level 2 questions and original true/false and debugging prompts. Code is displayed as escaped text and never executed.
 - `arena.js` is a lazy local bundle. See [arena sources, generator and licenses](assets/warriors/ARENA.md) for details. Three.js 0.180.0 is MIT licensed. The models, rigs, procedural animations, settings and scenery were authored for this project. No external textures are loaded. `cue0.wav` through `cue5.wav` are original OpenAI Sound output generated for this game, split into eight-second exploration and world loops, downmixed to 24 kHz mono with edge fades. Web Audio generates combat and outcome cues. The short loops may be repetitive.
 - `storage.js`, `accounts.js` and `study.js` store version 1 under `learner_progress.payload.warriors`, with a separate `warriorReviews` map for reviewed Hub errors. No database migration. Latest 100 results and 300 answer outcomes are retained, with lifetime subject counters. Unlocked regions and ranks derive from stars and XP. The existing activity calendar receives attempts, subject time and results. Question time counts while focused and answering, with a 30-second inactivity cutoff, whole-second rounding and no explanation or animation time. Opening the game pauses Focus.
 - Empty accounts can explicitly import guest progress in Settings before beginning a separate campaign. Guest data remains. Older, unowned device records remain under the guest key. See [security review](quize-threat-model.md) for ownership, local device and RLS limitations. The only new package is Three.js, locked locally. No service keys, new endpoints, user model uploads, remote scripts or code evaluation are required by this mode. Account copies remain in the browser after logout. The virtual economy is client-controlled.

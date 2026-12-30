@@ -8,7 +8,7 @@
     home: ["Home", "M3 10l9-8 9 8v11h-6v-7H9v7H3Z"],
     learn: ["Learn", "M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4Q16 3 12 6v15"],
     practice: ["Practice", "M15 4h4v18H5V4h4m0-2h6v4H9ZM8 13l3 3 5-6"],
-    games: ["Games & Warriors", "M7 6h10q3 0 4 5l1 6q0 5-6-1H8q-6 6-6 1l1-6q1-5 4-5ZM6 11h4m-2-2v4m7-1h.2m2-2h.2"],
+    games: ["Games", "M7 6h10q3 0 4 5l1 6q0 5-6-1H8q-6 6-6 1l1-6q1-5 4-5ZM6 11h4m-2-2v4m7-1h.2m2-2h.2"],
     companies: ["Company Preparation", "M3 7h18q1 0 1 1v11q0 1-1 1H3q-1 0-1-1V8q0-1 1-1ZM8 7V4h8v3M2 11q10 5 20 0M12 13v3"],
     interview: ["Interview Lab", "M12 2q4 0 4 4v5a4 4 0 1 1-8 0V6q0-4 4-4ZM5 10a7 8 0 0 0 14 0M12 18v4M8 22h8"],
     progress: ["Progress", "M3 3v18h18M8 16v-5m5 5V5m5 11V8"],
@@ -154,19 +154,20 @@
       <a href="#${route}">${action} ${arrow}</a></section>`;
   }
 
-  window.renderHome = ({started,paths,daily,answer,name="Learner",current,stage,recent=[],weak=[],analytics=""}) => `
+  window.renderHome = ({started,paths,daily,answer,name="Learner",current,stage,recent=[],weak=[],analytics="",guide=""}) => `
     <div class="ev-home">
       <div class="ev-welcome"><div>
         <h1>Welcome${started?' back':''}, <bdi>${esc(name)}</bdi></h1>
         <p>${paths.reduce((sum,p)=>sum+p.done,0)} of ${paths.reduce((sum,p)=>sum+p.total,0)} lessons completed across ${paths.length} learning paths</p>
       </div><a href="#assessment">${glyph(chapters.practice[1])} Placement assessment</a></div>
+      ${guide}
       <div class="ev-grid">
-        <section class="ev-hero">
+        <section class="ev-hero${guide?' ev-featured':''}">
           <div class="ev-hero-copy">
-            <div class="ev-label">${glyph(chapters.learn[1])} ${started?'Continue learning':'Your first lesson'}</div>
+            <div class="ev-label">${glyph(chapters.learn[1])} ${started?'Continue learning':guide?'Featured lesson':'Your first lesson'}</div>
             <h2>${esc(current||"Percentages & Percentage Change")}</h2>
             <p>${esc(stage||paths[0].title)}</p>
-            <a href="#resume">${started?'Resume lesson':'Start learning'} ${arrow}</a>
+            <a href="#resume">${started?'Resume lesson':guide?'View lesson':'Start learning'} ${arrow}</a>
           </div>
           <div class="ev-scene" aria-hidden="true">
             ${campus}

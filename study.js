@@ -80,7 +80,8 @@ function streak(){
 }
 const correct=q=>data.answers[q.id]===q.correct;
 const complete=l=>l.questions.every(correct);
-const missed=()=>questions.filter(q=>Number.isInteger(data.answers[q.id])&&!correct(q));
+const aptitude=window.aptitude;
+const missed=()=>questions.concat(aptitude.questions).filter(q=>Number.isInteger(data.answers[q.id])&&!correct(q));
 const dailyPool=quant.flatMap(l=>l.questions).filter(q=>q.prompt.length<=82);
 let daily, today;
 let analyticsRange=30, selectedProfileSubject="quant", calendarMonth=new Date().getFullYear()*12+new Date().getMonth(), calendarSelectedDay=day(), activeLastInteraction=0, activeLastTick=Date.now(), activeSubject=null;
@@ -112,6 +113,7 @@ function questionSubject(q){
 }
 function currentSubject(){
  const [route,id]=location.hash.slice(1).split("/");
+ if(route==="aptitude")return "quant";
  const lesson=lessonFor(id);
  if(lesson)return lesson.path;
  if(titles[id])return id;
@@ -140,7 +142,7 @@ function noteInteraction(){
 }
 function analyticsInfo(){
  const subjectStats=analytics.subjects.map(subject=>{
-  const pool=poolFor(subject.id),seen=pool.filter(q=>Number.isInteger(data.answers[q.id])&&data.answers[q.id]!==-2);
+  const pool=subject.id==="quant"?poolFor(subject.id).concat(aptitude.questions):poolFor(subject.id),seen=pool.filter(q=>Number.isInteger(data.answers[q.id])&&data.answers[q.id]!==-2);
   const right=seen.filter(q=>data.answers[q.id]===q.correct).length;
   return {...subject,attempted:seen.length,accuracy:percent(right,seen.length)};
  });
@@ -166,7 +168,7 @@ function home(){
  today=day();
  daily=dailyPool[today%dailyPool.length];
  const current=currentLesson();
- return window.renderHome({started:!!data.last,name:name(),current:current.title,stage:titles[current.path],
+ return window.renderHome({guide:aptitude.guide(data),started:!!data.last,name:name(),current:current.title,stage:titles[current.path],
  recent:[...(data.last?["Studied "+(lessonFor(data.last)?.title||"a lesson")]:[]),...data.history.slice(-2).reverse().map(h=>h.title+" · "+h.score+"%")],
  weak:[...new Set(missed().map(q=>lessonFor(q.topic)?.title||q.category||"Interview technique"))].slice(0,3),
  paths:paths.map(p=>({...p,total:p.lessons.length,done:p.lessons.filter(complete).length})),daily,answer:data.daily[today]??null,
@@ -177,7 +179,9 @@ const select=(label,id,items)=>'<label>'+label+'<select id="'+id+'">'+options(it
 const allLevels=[["","All levels"],...levels.map(x=>[x,x])];
 const pageHead = (icon, title) => '<div class="ev-page-head">' + (window.evIcon ? window.evIcon(icon) : '') + '<h1>' + esc(title) + '</h1></div>';
 function library(path){
- return pageHead("learn", path?.title||"Learn")+'<p>Choose a starting point. Answer each practice question correctly to complete a lesson. AI is optional for general preparation.</p>'+
+ return pageHead("learn", path?.title||"Learn")+
+ (!path||path.id==="quant"?aptitude.guide(data):"")+
+ '<p>Choose a lesson below. Solve its practice questions to complete it.</p>'+
  '<div class="fields"><label>Find lessons<input id="search" type="search" placeholder="Search by topic"></label>'+select("Difficulty","filter",allLevels)+'</div><p id="empty" hidden>No matches. Try a different topic or level.</p>'+
  (path?[path]:paths).map(p=>'<section class="catalog"><h2>'+p.title+' · '+p.lessons.filter(complete).length+'/'+p.lessons.length+'</h2>'+p.lessons.map((l,i)=>
  '<a class="row" data-level="'+l.rank+'" href="#lesson/'+l.id+'"><span>'+esc(l.title)+'<small>'+l.rank+' · ~'+(5+2*l.questions.length)+' min · '+(i?'After '+esc(p.lessons[i-1].title):'No prerequisites')+'</small></span><b>'+(complete(l)?"Complete":l.questions.filter(correct).length+"/"+l.questions.length)+'</b></a>').join('')+
@@ -641,16 +645,20 @@ async function chooseCloudCopy(choice){
  }catch{if(generation===sessionGeneration){cloudSyncEnabled=false;cloudMessage="Could not update account progress. Your device copy is safe. Check the connection and retry."}}
  finally{authActionBusy=false;render(false)}
 }
-const activeMap={learn:"path lesson learn test",practice:"practice quiz similar review assessment assess set",games:"games warriors game district boss final",companies:"companies mock",progress:"progress profile focus",settings:"settings",login:"login",interview:"interview"};
+const activeMap={learn:"path lesson learn test aptitude",practice:"practice quiz similar review assessment assess set",games:"games warriors game district boss final",companies:"companies mock",progress:"progress profile focus",settings:"settings",login:"login",interview:"interview"};
 function routeBody(route,id,params){
  const l=lessonFor(id),path=pathFor(id);
  switch(route){
+ case "aptitude":
+  if(id==="mock"&&!aptitude.next(data))return begin(sample(aptitude.questions.filter(q=>q.tier===2),10),"Aptitude interview mock",{exam:true,timed:true});
+  return aptitude.lesson(data,id,params[0]);
  case "learn":case "path":return library(path);
  case "lesson":return l?lesson(l):library();
  case "practice":return practice();
  case "review":return begin(missed(),"Review");
  case "similar":{
-  const q=questions.find(q=>String(q.id)===id);
+  const q=questions.concat(aptitude.questions).find(q=>String(q.id)===id);
+  if(q?.guide)return aptitude.lesson(data,q.guide.id,0);
   return begin(sample(lessonFor(q?.topic)?.questions.filter(x=>x!==q)||questions,1),"Related practice");
  }
  case "set":{
@@ -744,6 +752,7 @@ function showWarriors(startView="select"){
    modules:window.__EVALUATRIX_LEARN_MODULES__||[],
    dojo:window.__EVALUATRIX_DOJO_DATA__||null,
    hardBank:hardAptitudeBank(),
+   guided:aptitude.questions,
    lessonsBySubject:Object.fromEntries(paths.map(p=>[p.id,p.lessons.map(l=>({
     id:l.id,title:l.title,intro:l.intro||l.overview?.paragraphs?.[0]||"",
     rules:l.rules||(l.formulas?.rules||[]).map(r=>r.label+" → "+r.formula),
@@ -764,11 +773,18 @@ function showWarriors(startView="select"){
    get missed(){
     return missed().filter(q=>!data.warriorReviews[q.id]).map(q=>q.id);
    },
-   tasks:{lesson:lessons.some(complete),practice:Object.values(data.answers).filter(i=>i>=0).length>=5,
+   tasks:{lesson:lessons.some(complete)||aptitude.topics.some(t=>aptitude.stage(data,t)===3),practice:Object.values(data.answers).filter(i=>i>=0).length>=5,
     review:data.history.some(h=>h.title==="Review"&&h.score>0),code:poolFor("python").some(correct),challenge:Object.keys(data.badges).length>0},
    save(game){if(active()){data.warriors=store.cleanWarriors(game);saveCampaign()}},
-   answer(subject,id,right,seconds){
+   answer(subject,id,right,seconds,choice){
     if(!active())return;
+    // One attempt can count toward the course and the campaign. Log its time only once.
+    const task=aptitude.questions.find(q=>q.id===id);
+    if(task&&Number.isInteger(choice)&&choice>=-1&&choice<4){
+     data.answers[id]=choice;
+     if(right)data.earned[id]=true;
+     else delete data.warriorReviews[id];
+    }
     if(right&&Object.hasOwn(data.answers,id))data.warriorReviews[id]=true;
     analytics.recordQuestion(data,subject,right,Date.now(),id);
     if(!focusRunning()&&Number.isFinite(seconds)){
@@ -794,7 +810,7 @@ function render(focus=true){
  root.style.removeProperty("padding-left");
  clearInterval(timer);run=null;
  const [route,id,...params]=location.hash.slice(1).split("/");
- if(route==="warriors"||route==="games"){showWarriors(route==="games"?"select":"select");return}
+ if(route==="warriors"||route==="games"){showWarriors();return}
  if(route==="resume"){location.replace("#lesson/"+currentLesson().id);return}
  const active=Object.keys(activeMap).find(k=>activeMap[k].split(" ").includes(route))||"home";
  document.documentElement.dataset.theme=dataTheme();
@@ -976,6 +992,19 @@ root.addEventListener("keydown",e=>{
  }
 });
 root.addEventListener("click",e=>{
+ const attempt=e.target.closest("[data-ap]");
+ if(attempt&&!attempt.disabled){
+  const [,id]=location.hash.split("/");
+  const step=attempt.dataset.step;
+  const topic=aptitude.topics.find(t=>t.id===id);
+  const tier=Number(step)-1;
+  if(!topic||tier>aptitude.stage(data,topic)||!topic.questions[tier])return;
+  const choice=Number(attempt.dataset.ap);
+  record(topic.questions[tier],choice);
+  root.querySelector(".ap-lesson").outerHTML=aptitude.lesson(data,id,step,choice);
+  root.querySelector(".ap-feedback").focus();
+  return;
+ }
  const a=e.target.closest("a");
  if(a&&a.hash===location.hash&&a.hash){e.preventDefault();render();return}
  const subjectTarget=e.target.closest("[data-subject-select]");

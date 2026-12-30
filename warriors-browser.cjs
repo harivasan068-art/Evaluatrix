@@ -36,7 +36,7 @@ const url=process.env.GAME_URL||require('node:url').pathToFileURL(__dirname+'/in
   assert.ok(await p.locator('.w-coach.is-basics').count()===1)
   for(let n=0;n<20;n++){
    const [answer,label]=await p.evaluate(()=>{
-    const q=gameApi.poolFor('quant').find(q=>q.prompt===document.querySelector('.w-question h2').textContent)
+    const q=gameApi.poolFor('quant').concat(gameApi.guided).find(q=>q.prompt===document.querySelector('.w-question h2').textContent)
     return q?[q.correct,String(q.options[q.correct])]:[0,'True']
    })
    if(await p.locator('.w-options input').count()){
@@ -54,6 +54,12 @@ const url=process.env.GAME_URL||require('node:url').pathToFileURL(__dirname+'/in
  // Tricks Dojo unlocks after Basics, Main Aptitude (Hard) still locked until Tricks is done
  assert.ok(await p.locator('[data-w=play-1]').isEnabled())
  assert.ok(await p.locator('[data-w=play-2]').isDisabled())
+ await click('play-1')
+ await p.waitForSelector('.w-coach.is-trick')
+ await p.locator('.w-options button').nth(await p.evaluate(()=>(gameApi.guided.find(q=>q.prompt===document.querySelector('.w-question h2').textContent).correct+1)%4)).click()
+ await p.waitForSelector('[data-w=next]')
+ await click('settings')
+ await click('exit')
  await click('play-5')
  assert.ok(await p.locator('.w-stage canvas').count())
  await click('settings')
@@ -61,6 +67,7 @@ const url=process.env.GAME_URL||require('node:url').pathToFileURL(__dirname+'/in
  await click('shop')
  await click('buy-6')
  const g=await p.evaluate(()=>studyStore.read().warriors)
+ assert.ok(await p.evaluate(()=>studyStore.read().earned['ap-numbers-0']))
  assert.equal(g.potions,1)
  assert.equal(g.history.length,2)
  assert.equal(g.stars['0.0'],3)
