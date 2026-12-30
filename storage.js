@@ -1,6 +1,17 @@
 // Hub and classic quest records stay separate. Never write over an unreadable source.
 window.studyStore = (() => {
- const key="evaluatrix.study.v1", backup=key+".backup";
+ const guestKey="evaluatrix.study.v1";
+ let key=guestKey,backup=key+".backup";
+ function select(userId){
+  if(userId!==null&&!/^[a-zA-Z0-9_-]{1,100}$/.test(userId))throw Error("Invalid profile");
+  const next=userId===null?guestKey:guestKey+".account."+userId;
+  if(next!==key){key=next;backup=key+".backup";blocked=false}
+  return read();
+ }
+ function guest(){
+  try{return validate(JSON.parse(localStorage.getItem(guestKey))||{})}
+  catch{return null}
+ }
  const record=x=>x!==null && typeof x==="object" && !Array.isArray(x);
  const text=x=>typeof x==="string" && x.length<=3000;
  const shortText=x=>typeof x==="string" && x.length<=120;
@@ -65,8 +76,24 @@ window.studyStore = (() => {
   return {version:2,trackingStarted,days,lessons,events:cleanEvents,focus:{sessions:cleanSessions,totalSeconds:focus.totalSeconds??0,totalCompleted:focus.totalCompleted??0,active}};
  }
  const checks={answers:v=>Number.isInteger(v)&&v>=-2&&v<4,days:v=>v===true,notes:text,daily:v=>score(v)&&v<4,
-  earned:v=>v===true,badges:v=>v===true,best:score,checks:v=>typeof v==="boolean",boss:v=>v===true};
+  warriorReviews:v=>v===true,earned:v=>v===true,badges:v=>v===true,best:score,checks:v=>typeof v==="boolean",boss:v=>v===true};
  let blocked=false;
+ function cleanWarriors(game){
+  const id=v=>typeof v==="string"&&/^[-a-zA-Z0-9_.:]{1,140}$/.test(v)&&!(v in Object.prototype);
+  const ids=values=>Array.isArray(values)&&values.length<=10000&&values.every(id);
+  const entries=(map,check)=>record(map)&&Object.keys(map).length<=10000&&Object.entries(map).every(([k,v])=>id(k)&&check(v,k));
+  const pair=(v,k)=>subjects.includes(k)&&Array.isArray(v)&&v.length===2&&v.every(timestamp)&&v[0]<=v[1];
+  if(!record(game)||game.version!==1||!count(game.hero)||game.hero>=6||typeof game.skin!=="boolean"||
+     ![game.xp,game.coins,game.potions].every(timestamp)||![game.items,game.claimed,game.mistakes].every(ids)||
+     !entries(game.stars,n=>count(n)&&n<=3)||!entries(game.mastery,pair)||
+     !Array.isArray(game.history)||game.history.length>1000||game.history.some(h=>!record(h)||!id(h.id)||!timestamp(h.at)||typeof h.won!=="boolean"||!count(h.score))||
+     !Array.isArray(game.answers)||game.answers.length>12000||game.answers.some(a=>!record(a)||!id(a.id)||!timestamp(a.at)||typeof a.correct!=="boolean"))
+    throw Error("Invalid Knowledge Warriors progress");
+  const {version,hero,xp,coins,potions,items,claimed,mistakes,stars,mastery,skin}=game;
+  return {version,hero,xp,coins,potions,items,claimed,mistakes,stars,mastery,skin,
+   history:game.history.map(({id,at,won,score})=>({id,at,won,score})),
+   answers:game.answers.map(({id,at,correct})=>({id,at,correct}))};
+ }
  function validate(obj){
   if(!record(obj)||![undefined,1,2,3].includes(obj.version))throw Error("Unsupported format");
   const out={version:3};
@@ -89,6 +116,7 @@ window.studyStore = (() => {
   out.history=obj.history===undefined?[]:obj.history;
   if(!Array.isArray(out.history)||out.history.some(h=>!record(h)||!text(h.title)||!score(h.score)||!Number.isFinite(h.seconds)||!Number.isInteger(h.date)||!Array.isArray(h.skills)||h.skills.some(x=>!score(x))||h.kind!==undefined&&!["quiz","game"].includes(h.kind)))throw Error("Invalid history");
   out.analytics=cleanAnalytics(obj.analytics);
+  if(obj.warriors!==undefined)out.warriors=cleanWarriors(obj.warriors);
   return out;
  }
  function write(k,raw){
@@ -126,5 +154,5 @@ window.studyStore = (() => {
   }
   throw Error("No readable backup found");
  }
- return {read,save,replace,restore,validate,get blocked(){return blocked}};
+ return {read,save,replace,restore,validate,select,guest,cleanWarriors,get blocked(){return blocked}};
 })();

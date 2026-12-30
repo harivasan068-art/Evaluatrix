@@ -1,0 +1,217 @@
+/* Keep the game independent of the study theme, including in large type mode. */
+#academy:has(#warriors) { padding:0 }
+#academy #warriors {
+  --w-gold:#edcd8c;
+  --w-ink:#080f19;
+  --w-edge:#7f735d;
+  --w-teal:#80ebdb;
+  --w-muted:#bdc9d3;
+  --w-serif:Constantia,Georgia,"Times New Roman",serif;
+  --w-pad:clamp(16px,4vw,72px);
+  color-scheme:dark;
+  min-height:100vh;
+  min-height:100svh;
+  max-width:none;
+  padding:0;
+  background:radial-gradient(ellipse at 30% 18%,#132838,transparent 65%),var(--w-ink);
+  color:#fff6e3;
+  overflow-wrap:anywhere;
+  line-height:1.45;
+  accent-color:var(--w-teal);
+}
+#warriors [hidden] {display:none!important}
+#warriors :focus-visible {outline:3px solid var(--w-teal);outline-offset:3px}
+#warriors :is(h1,h2,h3) {font:normal 2rem/1.1 var(--w-serif);margin:0;text-wrap:balance}
+#warriors h1 {font-size:clamp(2rem,4vw,4.25rem);letter-spacing:-.035em}
+#warriors p {color:var(--w-muted);margin:.7em 0}
+#warriors small {color:var(--w-muted);font-size:.875rem}
+#warriors svg {display:inline-block;vertical-align:middle;width:1.45em;height:1.45em;color:var(--w-gold);flex:none}
+#warriors :is(input,select,button) {border:1px solid var(--w-edge);background:#111e2c;max-width:100%;min-width:0;border-radius:2px}
+#warriors :is(input:not([type=checkbox],[type=range]),select,button) {min-height:44px;padding:.62em 1em}
+#warriors button {
+  font-size:.95rem;
+  font-weight:600;
+  line-height:1.35;
+  box-shadow:inset 0 1px #fff1;
+  transition:color .18s,background-color .18s,border-color .18s;
+}
+#warriors button:disabled {color:#abb6c2;border-color:#394653;background:#101924;cursor:default}
+#warriors button:disabled svg {color:#94a5b9}
+#warriors button:enabled:hover {background-color:#233847;border-color:var(--w-gold)}
+#warriors button:enabled:active {background-color:#374958}
+#warriors button[aria-pressed=true],#warriors button[aria-pressed=true]:hover {
+  color:#fff3cf;
+  background:#302a22;
+  border-color:var(--w-gold);
+  box-shadow:inset 0 0 0 3px #302a22,inset 0 0 0 4px #efc67766;
+}
+#warriors button.w-main:enabled {
+  color:#201909;
+  background:#edcc8a;
+  border-color:#ffe7b9;
+  padding:.86em 2em;
+  font:700 1.04rem/1.25 var(--w-serif);
+  letter-spacing:.05em;
+  box-shadow:inset 0 0 0 3px #edcc8a,inset 0 0 0 4px #77522099,0 3px #87673c;
+}
+#warriors button.w-main:enabled:hover {background:#ffdf9e}
+#warriors .w-main:enabled svg {color:inherit}
+#warriors .w-error {color:#ffb3a6}
+#warriors a {color:var(--w-teal);text-underline-offset:.24em}
+#warriors > header {
+  display:flex;
+  align-items:center;
+  gap:clamp(8px,1.5vw,24px);
+  background:#070d16;
+  border-bottom:1px solid #635438;
+  min-height:72px;
+  padding:10px var(--w-pad);
+  font-size:.9rem;
+  flex-wrap:wrap;
+}
+#warriors > header a {display:flex;align-items:center;min-height:44px;color:var(--w-muted);text-decoration:none}
+#warriors > header a:hover {color:white;text-decoration:underline}
+#warriors > header strong {margin-right:auto;font:small-caps 600 clamp(1.15rem,2vw,1.6rem) var(--w-serif);letter-spacing:.04em;color:var(--w-gold)}
+#warriors > header span {color:var(--w-gold);font-variant-numeric:tabular-nums}
+#warriors > header button {font-size:inherit;background:transparent;border-color:#4a5260}
+
+/* Keep the model visible while the user compares classes. */
+.w-select {display:grid;grid-template-columns:1fr 1fr;align-items:center;min-height:calc(100svh - 72px)}
+.w-preview,.w-stage {position:relative;isolation:isolate;overflow:hidden}
+.w-preview {position:sticky;top:0;align-self:start;height:calc(100svh - 72px);min-height:400px}
+.w-preview::after,.w-stage::after {content:"";position:absolute;inset:0;pointer-events:none}
+.w-preview::after {background:linear-gradient(90deg,transparent 75%,var(--w-ink)),linear-gradient(transparent 80%,var(--w-ink))}
+.w-select {background:var(--w-ink)}
+#warriors canvas {display:block;width:100%;height:100%}
+.w-select article {padding:clamp(20px,4vh,64px) var(--w-pad) 36px 2vw;max-width:48rem;min-width:0}
+#warriors .w-select article > small,.w-meta {
+  font:700 .77rem/1.5 "Segoe UI",sans-serif;
+  text-transform:uppercase;
+  color:var(--w-teal);
+  letter-spacing:.13em;
+}
+#warriors .w-select h1 {margin:10px 0 .55em}
+.w-roster {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:clamp(20px,3vh,40px)}
+#warriors .w-roster button {display:grid;justify-items:center;align-content:center;gap:6px;padding:.75em .2em;font:1.08rem var(--w-serif)}
+#warriors .w-roster svg {width:1.9em;height:1.9em}
+#warriors .w-select h2 {color:var(--w-gold)}
+.w-stats {display:flex;align-items:center;flex-wrap:wrap;gap:1em;border-block:1px solid #41505d;padding:.7em 0;margin:1em 0;font-weight:600}
+.w-stats span + span {border-left:1px solid #41505d;padding-left:1em}
+#warriors .w-select .w-main {width:100%;margin-top:.75em}
+.w-menu,.w-map {margin:auto;max-width:76rem;padding:clamp(24px,5svh,72px) var(--w-pad);text-align:center}
+#warriors .w-menu h1,#warriors .w-map h1 {margin-bottom:.42em}
+.w-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:26px auto}
+#warriors .w-grid button {padding:1.15em 1.5em;text-align:start}
+.w-grid strong,.w-regions strong {display:block;font:1.3rem/1.2 var(--w-serif);color:var(--w-gold)}
+#warriors button:disabled strong {color:inherit}
+.w-grid small,.w-regions small {display:block;margin-top:.38em;font-weight:400}
+#warriors .w-menu > button,#warriors .w-map > button,#warriors dialog > button {margin:5px}
+
+/* Hand-drawn vector chart. The route passes under each kingdom's crest. */
+.w-regions {
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  align-items:start;
+  min-height:32rem;
+  margin-block:24px;
+  border:1px solid #917949;
+  box-shadow:inset 0 0 0 4px var(--w-ink),inset 0 0 0 5px #967f5355;
+  background:#0c1b29 url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201000%20500%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3Cpath%20id%3D%22isle%22%20d%3D%22M0%20300Q101%20285%20145%20190T300%20120L375%20185%20434%20176%20503%2055%20536%2078%20540%20121%20657%20135%20721%2084%20788%20100%20852%2033%20992%200%201000%20245%20862%20255%20795%20300%20751%20298%20712%20336%20680%20320%20647%20346%20620%20332%20549%20426%20454%20428%20426%20399%20366%20429%20283%20354%20220%20434%20190%20416%20137%20475%2097%20454%2060%20490%200%20477Z%22%2F%3E%3Cg%20id%3D%22mount%22%20fill%3D%22%23152e33%22%20stroke%3D%22%23b8a87b%22%3E%3Cpath%20d%3D%22M0%2027%2022%200%2041%2027M14%2027%2022%200%2017%2016%2025%2011%2031%2024M1%2027%2014%2020%2018%2023%22%2F%3E%3C%2Fg%3E%3Cg%20id%3D%22ridge%22%3E%3Cuse%20href%3D%22%23mount%22%2F%3E%3Cuse%20href%3D%22%23mount%22%20x%3D%2232%22%20y%3D%223%22%2F%3E%3Cuse%20href%3D%22%23mount%22%20x%3D%2219%22%20y%3D%2214%22%2F%3E%3C%2Fg%3E%3Cg%20id%3D%22fir%22%3E%3Cpath%20stroke%3D%22%2398ad86%22%20d%3D%22M0%200%207-17%2014%200%207-4%207%206%22%2F%3E%3C%2Fg%3E%3Cg%20id%3D%22grove%22%3E%3Cuse%20href%3D%22%23fir%22%2F%3E%3Cuse%20href%3D%22%23fir%22%20x%3D%2215%22%20y%3D%22-10%22%2F%3E%3Cuse%20href%3D%22%23fir%22%20x%3D%2230%22%2F%3E%3Cuse%20href%3D%22%23fir%22%20x%3D%2217%22%20y%3D%228%22%2F%3E%3C%2Fg%3E%3C%2Fdefs%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23729593%22%20stroke-linejoin%3D%22round%22%3E%3Cuse%20href%3D%22%23isle%22%20stroke-width%3D%2236%22%20opacity%3D%22.09%22%2F%3E%3Cuse%20href%3D%22%23isle%22%20stroke-width%3D%2215%22%20opacity%3D%22.2%22%2F%3E%3Cuse%20href%3D%22%23isle%22%20fill%3D%22%231b3839%22%2F%3E%3Cpath%20d%3D%22M515%2075Q540%20115%20520%20150T575%20232T629%20370M460%20410Q321%20230%2067%20422M815%2084Q896%20137%20834%20172T731%20368%22%20stroke-width%3D%225%22%20opacity%3D%22.4%22%2F%3E%3C%2Fg%3E%3Cg%20opacity%3D%22.58%22%3E%3Cuse%20href%3D%22%23ridge%22%20x%3D%22112%22%20y%3D%22259%22%2F%3E%3Cuse%20href%3D%22%23ridge%22%20x%3D%22180%22%20y%3D%22205%22%2F%3E%3Cuse%20href%3D%22%23ridge%22%20x%3D%22430%22%20y%3D%22183%22%2F%3E%3Cuse%20href%3D%22%23ridge%22%20x%3D%22475%22%20y%3D%22116%22%2F%3E%3Cuse%20href%3D%22%23ridge%22%20x%3D%22450%22%20y%3D%22153%22%2F%3E%3Cuse%20href%3D%22%23ridge%22%20x%3D%22500%22%20y%3D%22157%22%2F%3E%3Cuse%20href%3D%22%23ridge%22%20x%3D%22480%22%20y%3D%22204%22%2F%3E%3Cuse%20href%3D%22%23ridge%22%20x%3D%22503%22%20y%3D%2288%22%2F%3E%3Cuse%20href%3D%22%23ridge%22%20x%3D%22594%22%20y%3D%22270%22%2F%3E%3Cuse%20href%3D%22%23ridge%22%20x%3D%22686%22%20y%3D%22110%22%2F%3E%3Cuse%20href%3D%22%23ridge%22%20x%3D%22730%22%20y%3D%22135%22%2F%3E%3Cuse%20href%3D%22%23ridge%22%20x%3D%22824%22%20y%3D%2266%22%2F%3E%3Cuse%20href%3D%22%23ridge%22%20x%3D%22900%22%20y%3D%2246%22%2F%3E%3Cuse%20href%3D%22%23ridge%22%20x%3D%22878%22%20y%3D%22219%22%2F%3E%3Cuse%20href%3D%22%23ridge%22%20x%3D%22221%22%20y%3D%22361%22%2F%3E%3Cuse%20href%3D%22%23ridge%22%20x%3D%22320%22%20y%3D%22344%22%2F%3E%3Cuse%20href%3D%22%23grove%22%20x%3D%22304%22%20y%3D%22280%22%2F%3E%3Cuse%20href%3D%22%23grove%22%20x%3D%22280%22%20y%3D%22318%22%2F%3E%3Cuse%20href%3D%22%23grove%22%20x%3D%22332%22%20y%3D%22306%22%2F%3E%3Cuse%20href%3D%22%23grove%22%20x%3D%22374%22%20y%3D%22314%22%2F%3E%3Cuse%20href%3D%22%23grove%22%20x%3D%22409%22%20y%3D%22382%22%2F%3E%3Cuse%20href%3D%22%23grove%22%20x%3D%22389%22%20y%3D%22356%22%2F%3E%3Cuse%20href%3D%22%23grove%22%20x%3D%22649%22%20y%3D%22297%22%2F%3E%3Cuse%20href%3D%22%23grove%22%20x%3D%22685%22%20y%3D%22281%22%2F%3E%3Cuse%20href%3D%22%23grove%22%20x%3D%22547%22%20y%3D%22391%22%2F%3E%3Cuse%20href%3D%22%23grove%22%20x%3D%22571%22%20y%3D%22366%22%2F%3E%3Cuse%20href%3D%22%23grove%22%20x%3D%2270%22%20y%3D%22304%22%2F%3E%3Cuse%20href%3D%22%23grove%22%20x%3D%2228%22%20y%3D%22329%22%2F%3E%3Cuse%20href%3D%22%23grove%22%20x%3D%22591%22%20y%3D%22164%22%2F%3E%3Cuse%20href%3D%22%23grove%22%20x%3D%22635%22%20y%3D%22174%22%2F%3E%3Cuse%20href%3D%22%23grove%22%20x%3D%22607%22%20y%3D%22204%22%2F%3E%3Cuse%20href%3D%22%23grove%22%20x%3D%22795%22%20y%3D%22227%22%2F%3E%3Cuse%20href%3D%22%23grove%22%20x%3D%22796%22%20y%3D%22193%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23d0b373%22%20transform%3D%22translate(87%2086)%22%20opacity%3D%22.65%22%3E%3Ccircle%20r%3D%2244%22%2F%3E%3Ccircle%20r%3D%2237%22%2F%3E%3Cpath%20d%3D%22M0-61%207-8%2049%200%207%208%200%2052-7%208-49%200-7-8Z%20M-32-32%2032%2032M-32%2032%2032-32%22%2F%3E%3Cpath%20fill%3D%22%23d0b373%22%20d%3D%22M0%200%200-61%207-8Z%20M0%200%200%2052-7%208Z%22%2F%3E%3C%2Fg%3E%3Cpath%20stroke%3D%22%23f7ce8a%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-dasharray%3D%222%207%22%20fill%3D%22none%22%20d%3D%22M100%20340Q193%20344%20209%20236T300%20143C409%20113%20373%20302%20500%20302S554%20153%20700%20153Q747%20157%20797%20101T900%20110%22%2F%3E%3C%2Fsvg%3E") center/100% 100%;
+}
+#warriors .w-regions button {position:relative;padding:0 .35em .7em;justify-self:center;width:89%;background:#08121cf5;border-color:#897451;box-shadow:0 5px 15px #04121ddd}
+#warriors .w-regions strong {font-size:1.16rem}
+#warriors .w-regions button:nth-child(1) {top:68%}
+#warriors .w-regions button:nth-child(2) {top:29%}
+#warriors .w-regions button:nth-child(3) {top:60%}
+#warriors .w-regions button:nth-child(4) {top:31%}
+#warriors .w-regions button:nth-child(5) {top:22%}
+#warriors .w-regions button:enabled {border-color:var(--w-teal)}
+#warriors .w-regions button:enabled:hover {background:#123536}
+#warriors .w-regions svg {display:block;margin:-1.8em auto .6em;background:#0a1924;border:1px solid currentColor;width:3.6em;height:3.6em;padding:.8em;border-radius:50%}
+.w-regions span {color:var(--w-gold);letter-spacing:.08em}
+
+/* Combat */
+.w-battle {position:relative}
+.w-stage {height:clamp(270px,47svh,680px)}
+.w-stage::after {background:linear-gradient(#030912d9,transparent 37%,transparent 90%,#03091299)}
+.w-hud {position:absolute;inset:0 0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:start;padding:16px var(--w-pad)}
+.w-hud article {
+  width:min(100%,30rem);
+  display:grid;
+  grid-template-columns:auto 1fr auto;
+  gap:4px 10px;
+  align-items:center;
+  font-variant-numeric:tabular-nums;
+  text-shadow:0 1px 3px black;
+  font-size:.875rem;
+}
+.w-hud article:last-child {justify-self:end;direction:rtl}
+.w-hud article:last-child > :is(strong,span) {direction:ltr;text-align:right}
+.w-hud article strong {font:600 clamp(.95rem,1.45vw,1.25rem) var(--w-serif)}
+#warriors .w-hud svg {grid-column:1;grid-row:1/4;width:3.6em;height:3.6em;padding:.65em;border:1px solid var(--w-gold);background:#0e1926;border-radius:50%}
+.w-hud progress {appearance:none;grid-column:2/-1;width:100%;height:12px;background:#1c1d25;border:1px solid #b59c6e;--fill:#6cdfbc}
+.w-hud article:last-child progress {--fill:#ff846f}
+.w-hud progress.energy {height:6px;--fill:#7abaf9;border:none}
+.w-hud progress::-webkit-progress-bar {background:#1c1d25}
+.w-hud progress::-webkit-progress-value {background:var(--fill);transition:width .28s}
+.w-hud progress::-moz-progress-bar {background:var(--fill)}
+.w-question {border-top:1px solid #87734c;background:var(--w-ink);padding:18px max(var(--w-pad),50% - 32rem) 32px}
+.w-meta,.w-tools {display:flex;gap:8px 18px;flex-wrap:wrap;align-items:center}
+.w-meta span:first-child {margin-right:auto;color:var(--w-gold)}
+#warriors .w-question h2 {margin:.5em 0 .75em;white-space:pre-wrap;font:500 clamp(1.14rem,1.6vw,1.42rem)/1.4 "Segoe UI",sans-serif}
+#warriors pre {background:#162334;padding:1em;white-space:pre-wrap;font-size:.95rem}
+.w-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.w-options > [role=status] {grid-column:1/-1}
+#warriors .w-options button {text-align:left;font-size:1rem;white-space:pre-wrap}
+.w-options:has(input) {grid-template-columns:minmax(0,1fr) auto}
+.w-tools {margin-top:16px;gap:10px}
+#warriors .w-tools button {font-size:.9rem;color:var(--w-gold)}
+#warriors .w-tools button:disabled {color:#acb5c3}
+#warriors dialog {background:#0f1a27;color:inherit;border:1px solid var(--w-edge);width:min(30rem,94%);padding:clamp(16px,3vw,36px);box-shadow:0 16px 80px #000b}
+#warriors dialog::backdrop {background:#02070ed9}
+#warriors dialog h2 {margin-bottom:.6em;color:var(--w-gold)}
+#warriors dialog label {display:flex;align-items:center;gap:10px;min-height:44px;margin:.5em 0;flex-wrap:wrap}
+#warriors dialog :is(input[type=range],select) {margin-left:auto}
+#warriors input[type=checkbox] {width:1.25em;height:1.25em}
+
+@media(max-width:62rem) {
+  #warriors > header {gap:6px 12px;min-height:0;padding-block:6px}
+  #warriors > header button {padding:.4em .7em}
+  #warriors .w-roster button {font-size:.96rem}
+  .w-regions {display:flex;flex-direction:column;min-height:0;gap:16px;padding:24px;background-size:cover}
+  #warriors .w-regions button {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;text-align:left;column-gap:16px;top:auto;width:min(85%,24rem);padding:.75em}
+  #warriors .w-regions button:nth-child(even) {align-self:end}
+  #warriors .w-regions svg {grid-row:1/4;margin:0}
+}
+@media(max-width:48rem) {
+  #warriors > header {font-size:.825rem}
+  #warriors > header strong {flex:1 1 60%;text-align:right}
+  #warriors > header span {margin-right:auto}
+  .w-select {display:block}
+  .w-preview {position:relative;height:clamp(220px,37svh,420px);min-height:0}
+  .w-preview::after {background:linear-gradient(transparent 80%,var(--w-ink))}
+  .w-select article {padding:10px var(--w-pad) 36px}
+  .w-stats {gap:10px;font-size:.9rem}
+  .w-stats span + span {padding-left:10px}
+  .w-grid {grid-template-columns:minmax(0,1fr)}
+  .w-regions {padding:14px}
+  #warriors .w-regions button {width:95%}
+  .w-stage {height:clamp(216px,34svh,360px)}
+  .w-hud {gap:6px;padding:10px}
+  .w-hud article {grid-template-columns:1fr;gap:3px;font-size:.77rem}
+  .w-hud progress {grid-column:1/-1;height:8px}
+  #warriors .w-hud svg {display:none}
+  #warriors .w-hud button {padding:6px;font-size:.825rem}
+  .w-meta {font-size:.7rem;gap:6px 12px}
+  .w-question {padding-top:12px}
+  .w-options,.w-tools {gap:8px}
+  #warriors .w-options button {padding:.5em .7em}
+}
+@media(max-width:32rem) {
+  #warriors > header strong {flex-basis:50%}
+  #warriors > header span {flex:1 1 30%}
+  .w-options {grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce) {
+  #warriors *,#warriors progress::-webkit-progress-value {transition:none}
+}

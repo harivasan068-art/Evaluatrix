@@ -5,11 +5,14 @@
   "description": "Evaluatrix learning application",
   "scripts": {
     "build:auth": "esbuild supabase-runtime-entry.js --bundle --format=iife --target=es2020 --minify --outfile=supabase-runtime.js",
-    "check": "node --check study.js && node --check accounts.js && node --check storage.js && node --check analytics.js && node --check startup.js",
-    "test": "node accounts.test.cjs"
+    "check": "node --check study.js && node --check accounts.js && node --check storage.js && node --check analytics.js && node --check startup.js && node --check warriors.js && node --check arena.js",
+    "test": "node accounts.test.cjs && node warriors.test.cjs && node warriors-storage.test.cjs",
+    "build:arena": "node assets/warriors/build.mjs",
+    "test:warriors": "node warriors-integration.test.cjs && node warriors-campaign.cjs && node warriors-browser.cjs && node warriors-layout.cjs && node assets/warriors/arena.test.cjs"
   },
   "dependencies": {
-    "@supabase/supabase-js": "2.121.0"
+    "@supabase/supabase-js": "2.121.0",
+    "three": "^0.180.0"
   },
   "devDependencies": {
     "esbuild": "0.28.2"

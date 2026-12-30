@@ -56,13 +56,15 @@ function save(){
  if(!store.save(data))root.querySelector("#warning")?.removeAttribute("hidden");
  if(cloudSyncEnabled&&!authActionBusy){
   clearTimeout(cloudSaveTimer);
+  const generation=sessionGeneration;
   cloudSaveTimer=setTimeout(async()=>{
    try{
-    const result=await window.evaluatrixAuth.saveProgress(data);
+    const result=await window.evaluatrixAuth.saveProgress(data,cloudSession.user.id);
+    if(generation!==sessionGeneration)return;
     if(result.conflict){cloudSyncEnabled=false;cloudChoice={kind:"conflict"};cloudMessage="Your account progress changed on another device. Choose which copy to keep in Settings."}
     else cloudMessage="Account progress synced.";
     const status=root.querySelector("#cloud-status");if(status)status.textContent=cloudMessage;
-   }catch{cloudSyncEnabled=false;cloudMessage="Could not sync just now. Your learning is still saved on this device; check Settings to retry.";const status=root.querySelector("#cloud-status");if(status)status.textContent=cloudMessage}
+   }catch{if(generation!==sessionGeneration)return;cloudSyncEnabled=false;cloudMessage="Could not sync just now. Your learning is still saved on this device; check Settings to retry.";const status=root.querySelector("#cloud-status");if(status)status.textContent=cloudMessage}
   },900);
  }
 }
@@ -133,6 +135,7 @@ function flushActivity(now=Date.now()){
  activeLastTick=now;
 }
 function noteInteraction(){
+ if(root.querySelector("#warriors"))return;
  const now=Date.now();flushActivity(now);activeLastInteraction=now;activeSubject=currentSubject();activeLastTick=now;
 }
 function analyticsInfo(){
@@ -152,6 +155,7 @@ function currentLesson(){
 function record(q,i,assisted=false){
  const lesson=lessonFor(q.topic),wasComplete=lesson?complete(lesson):false;
  data.answers[q.id]=i;
+ delete data.warriorReviews[q.id];
  data.days[day()]=true;
  if(i!==-2)analytics.recordQuestion(data,questionSubject(q),i>=0&&i===q.correct,Date.now(),q.id);
  if(lesson&&!wasComplete&&complete(lesson))analytics.recordLesson(data,lesson.id,lesson.path);
@@ -313,6 +317,7 @@ function games(){
  const points=xp(),week=Object.keys(data.days).filter(n=>n<=day()&&n>day()-7).length;
  return pageHead("games", "Metropolis")+'<p>'+points+' XP · '+(points>=1000?"Mentor":points>=300?"Explorer":"Apprentice")+' · '+Object.keys(data.badges).length+' badges</p><p>Earn 10 XP per unique correct answer, 50 per new badge and up to 20 per game best.</p>'+
  '<h2>Missions</h2>'+link("home","Daily challenge · "+(data.daily[day()]!=null?"Complete":"Open"))+'<p>Weekly goal · Study on 4 days this week. '+week+' active days in the past seven.</p>'+
+ link("warriors","Knowledge Warriors",true)+
  '<h2>District map</h2><div class="districts">'+districts.map((id,i)=>'<a href="#district/'+id+'"><b>0'+(i+1)+'</b>'+districtNames[i]+'<small>'+(data.badges[id]?"Badge earned":data.boss[id]?"Final unlocked":"Start missions")+'</small></a>').join("")+'</div>'+
  classic+'<p>Classic mode keeps its own local profile and XP. Switching tabs during its exams costs a heart.</p><h2>Skill games</h2>'+window.arcade.catalog.map(g=>'<a class="row" href="#game/'+g.id+'"><span>'+esc(g.title)+'<small>'+esc(g.description)+'</small></span><b class="best">'+(Object.hasOwn(data.best,g.id)?'Best '+data.best[g.id]+'/100':'Play →')+'</b></a>').join("");
 }
@@ -417,7 +422,8 @@ function progress(){
    '</dl></section>';
 
  let syncHtml="";
- if(cloudChoice?.kind==="both")syncHtml='<section class="account-choice"><h3>Choose which learning progress to keep</h3><p>This device and your account both have saved progress. Your device copy is backed up before the account copy is loaded.</p><div><button type="button" data-cloud-choice="account">Use account progress</button><button class="cta" type="button" data-cloud-choice="device">Use this device and replace account progress</button></div></section>';
+ if(cloudChoice?.kind==="guest")syncHtml='<section class="account-choice"><h3>Copy your guest progress?</h3><p>Copy all guest learning records and Knowledge Warriors progress into this empty account. Your guest profile stays separate.</p><div><button class="cta" type="button" data-cloud-choice="guest">Copy guest progress</button><button type="button" data-cloud-choice="device">Keep account separate</button></div></section>';
+ else if(cloudChoice?.kind==="both")syncHtml='<section class="account-choice"><h3>Choose which learning progress to keep</h3><p>This device and your account both have saved progress. Your device copy is backed up before the account copy is loaded.</p><div><button type="button" data-cloud-choice="account">Use account progress</button><button class="cta" type="button" data-cloud-choice="device">Use this device and replace account progress</button></div></section>';
  else if(cloudChoice?.kind==="device")syncHtml='<section class="account-choice"><h3>Bring this device’s progress to your account?</h3><p>Your current local progress will be copied to this account. It stays saved on this device too.</p><div><button class="cta" type="button" data-cloud-choice="device">Sync this device</button><button type="button" data-cloud-choice="stay-local">Keep using this device only</button></div></section>';
  else if(cloudChoice?.kind==="conflict")syncHtml='<section class="account-choice"><h3>Resolve a progress sync conflict</h3><p>Another device saved progress after this device last synced. Choose a copy to continue.</p><div><button type="button" data-cloud-choice="account">Load latest account progress</button><button class="cta" type="button" data-cloud-choice="device">Replace account with this device</button></div></section>';
 
@@ -447,7 +453,8 @@ function accountPanel(){
   return '<section class="account-panel"><div><p class="eyebrow">Account & sync</p><h2>Local guest profile</h2><p id="cloud-status" class="account-status" role="status">'+esc(cloudMessage||"Progress is saved on this device. Sign in to sync your lessons, quizzes, and profile across devices.")+'</p></div><a class="cta auth-setup-link" href="#login">Sign in or create account</a><a class="row" href="#progress">Open Student Profile & Analytics <span aria-hidden="true">→</span></a></section>';
  }
  let choice="";
- if(cloudChoice?.kind==="both")choice='<section class="account-choice"><h3>Choose which learning progress to keep</h3><p>This device and your account both have saved progress. Your device copy is backed up before the account copy is loaded.</p><div><button type="button" data-cloud-choice="account">Use account progress</button><button class="cta" type="button" data-cloud-choice="device">Use this device and replace account progress</button></div></section>';
+ if(cloudChoice?.kind==="guest")choice='<section class="account-choice"><h3>Copy your guest progress?</h3><p>Copy all guest learning records and Knowledge Warriors progress into this empty account. Your guest profile stays separate.</p><div><button class="cta" type="button" data-cloud-choice="guest">Copy guest progress</button><button type="button" data-cloud-choice="device">Keep account separate</button></div></section>';
+ else if(cloudChoice?.kind==="both")choice='<section class="account-choice"><h3>Choose which learning progress to keep</h3><p>This device and your account both have saved progress. Your device copy is backed up before the account copy is loaded.</p><div><button type="button" data-cloud-choice="account">Use account progress</button><button class="cta" type="button" data-cloud-choice="device">Use this device and replace account progress</button></div></section>';
  else if(cloudChoice?.kind==="device")choice='<section class="account-choice"><h3>Bring this device’s progress to your account?</h3><p>Your current local progress will be copied to this account. It stays saved on this device too.</p><div><button class="cta" type="button" data-cloud-choice="device">Sync this device</button><button type="button" data-cloud-choice="stay-local">Keep using this device only</button></div></section>';
  else if(cloudChoice?.kind==="conflict")choice='<section class="account-choice"><h3>Resolve a progress sync conflict</h3><p>Another device saved progress after this device last synced. Choose a copy to continue.</p><div><button type="button" data-cloud-choice="account">Load latest account progress</button><button class="cta" type="button" data-cloud-choice="device">Replace account with this device</button></div></section>';
  return '<section class="account-panel"><div><p class="eyebrow">Account & sync</p><h2>Signed in as '+esc(user.email||user.phone||"Evaluatrix Student")+'</h2><p id="cloud-status" class="account-status" role="status">'+esc(cloudMessage||"Cloud sync is active for your account.")+'</p></div>'+choice+'<a class="row" href="#progress">Manage student profile, security & sign out <span aria-hidden="true">→</span></a></section>';
@@ -543,7 +550,7 @@ function loginPage(){
 }
 const dataTheme=()=>data.theme==="dark"?"dark":"light";
 function hasLearningData(value=data){
- return !!value.name||!!value.theme||value.large===true||Object.keys(value.answers||{}).length>0||Object.keys(value.notes||{}).length>0||(value.history||[]).length>0||Object.keys(value.days||{}).length>0||Object.keys(value.checks||{}).length>0||Object.keys(value.daily||{}).length>0||Object.values(value.analytics?.days||{}).some(item=>item.activeSeconds||item.attempted||item.lessonsCompleted||item.focusSessions)||(value.analytics?.events||[]).length>0||(value.analytics?.focus?.sessions||[]).length>0||Object.keys(value.badges||{}).length>0||Object.keys(value.earned||{}).length>0||Object.keys(value.best||{}).length>0;
+ return !!value.warriors||!!value.name||!!value.theme||value.large===true||Object.keys(value.answers||{}).length>0||Object.keys(value.notes||{}).length>0||(value.history||[]).length>0||Object.keys(value.days||{}).length>0||Object.keys(value.checks||{}).length>0||Object.keys(value.daily||{}).length>0||Object.values(value.analytics?.days||{}).some(item=>item.activeSeconds||item.attempted||item.lessonsCompleted||item.focusSessions)||(value.analytics?.events||[]).length>0||(value.analytics?.focus?.sessions||[]).length>0||Object.keys(value.badges||{}).length>0||Object.keys(value.earned||{}).length>0||Object.keys(value.best||{}).length>0;
 }
 function stableData(value){
  if(Array.isArray(value))return value.map(stableData);
@@ -551,46 +558,87 @@ function stableData(value){
  return value;
 }
 function sameLearningData(a,b){return JSON.stringify(stableData(a))===JSON.stringify(stableData(b))}
+let sessionGeneration=0;
+function switchProfile(session){
+ clearTimeout(cloudSaveTimer);
+ sessionGeneration++;
+ cloudSession=session||null;
+ cloudSyncEnabled=false;
+ cloudChoice=null;
+ cloudMessage="";
+ activeLastInteraction=0;
+ profileAvatarDraft=null;
+ profileEditing=false;
+ unmountWarriors?.();
+ unmountWarriors=null;
+ data=store.select(session?.user?.id||null);
+}
 async function loadAccountSession(session){
- cloudSession=session||null;cloudSyncEnabled=false;cloudChoice=null;cloudMessage="";
+ switchProfile(session);
  if(!session){authShowPassword=false;return}
+ const userId=session.user.id,generation=sessionGeneration;
  try{
-  const remote=await window.evaluatrixAuth.loadProgress(),localHas=hasLearningData();
+  const remote=await window.evaluatrixAuth.loadProgress(userId);
+  if(generation!==sessionGeneration)return;
+  const localHas=hasLearningData();
   if(remote){
-   if(localHas&&sameLearningData(data,remote.payload)){
-    cloudSyncEnabled=true;cloudMessage="Account progress is synced on this device.";
-   }else if(localHas){
+   if(localHas&&!sameLearningData(data,remote.payload)){
     cloudChoice={kind:"both"};cloudMessage="Both this device and your account have saved progress. Choose a copy below.";
    }else{
-    data=store.replace(remote.payload);cloudSyncEnabled=true;cloudMessage="Account progress loaded and synced.";
+    if(!localHas)data=store.replace(remote.payload);
+    cloudSyncEnabled=true;cloudMessage="Account progress is synced on this device.";
    }
-  }else if(localHas){cloudChoice={kind:"device"};cloudMessage="Your guest progress is ready. Choose whether to sync it to this account."}
-  else{
-   const result=await window.evaluatrixAuth.createProgress(data);
-   if(result.conflict){const latest=await window.evaluatrixAuth.loadProgress();if(latest){data=store.replace(latest.payload);cloudSyncEnabled=true;cloudMessage="Account progress loaded and synced."}}
+  }else if(localHas){
+   cloudChoice={kind:"device"};cloudMessage="Choose whether to sync the copy saved for this account.";
+  }else if(hasLearningData(store.guest()||{})){
+   cloudChoice={kind:"guest"};cloudMessage="Choose whether to bring your guest progress to this account in Settings.";
+  }else{
+   const result=await window.evaluatrixAuth.createProgress(data,userId);
+   if(generation!==sessionGeneration)return;
+   if(result.conflict){cloudChoice={kind:"conflict"};cloudMessage="New account progress found. Review it in Settings."}
    else{cloudSyncEnabled=true;cloudMessage="Your account is ready. New learning will sync automatically."}
   }
  }catch{
-  cloudSyncEnabled=false;cloudChoice=null;cloudMessage="Could not load account progress. Your device copy is unchanged; check your connection and Supabase setup.";
+  if(generation!==sessionGeneration)return;
+  cloudSyncEnabled=false;cloudChoice=null;cloudMessage="Could not load account progress. Your device copy is unchanged. Check your connection and Supabase setup.";
  }
 }
 async function chooseCloudCopy(choice){
+ if(authActionBusy||!cloudSession)return;
+ const userId=cloudSession.user.id,generation=sessionGeneration;
  authActionBusy=true;cloudMessage="Updating account progress…";render(false);
  try{
   const auth=window.evaluatrixAuth;
   if(choice==="stay-local"){
-   await auth.signOut();cloudSession=null;cloudSyncEnabled=false;cloudChoice=null;cloudMessage="Signed out. Your progress remains on this device.";
+   await auth.signOut();switchProfile(null);cloudMessage="Signed out. Your progress remains on this device.";
+  }else if(choice==="guest"&&cloudChoice?.kind==="guest"){
+   const guest=store.guest();
+   if(!guest)throw Error("Guest data unavailable");
+   if(data.warriors||store.read().warriors){
+    cloudChoice={kind:"device"};
+    cloudMessage="Your account has a campaign. Guest progress stays separate.";
+    return;
+   }
+   if(hasLearningData()&&!confirm("Replace your new local account progress with guest data? A local backup will remain.")){
+    cloudMessage="Guest progress was not copied.";
+    return;
+   }
+   const result=await auth.createProgress(guest,userId);
+   if(generation!==sessionGeneration)return;
+   if(result.conflict){cloudChoice={kind:"conflict"};cloudMessage="Account progress already exists. Your guest copy is unchanged."}
+   else{data=store.replace(guest);cloudChoice=null;cloudSyncEnabled=true;cloudMessage="Guest progress copied. The guest profile stays separate."}
   }else if(choice==="account"){
-   const latest=await auth.loadProgress();
+   const latest=await auth.loadProgress(userId);
+   if(generation!==sessionGeneration)return;
    if(!latest){cloudChoice={kind:"device"};cloudMessage="No account copy was found. Choose whether to upload this device’s progress."}
    else{data=store.replace(latest.payload);cloudChoice=null;cloudSyncEnabled=true;cloudMessage="Latest account progress loaded and synced."}
   }else if(choice==="device"){
-   const latest=await auth.loadProgress();
-   const result=latest?await auth.saveProgress(data):await auth.createProgress(data);
-   if(result.conflict){cloudSyncEnabled=false;cloudChoice={kind:"both"};cloudMessage="Account progress changed during sync. Choose again to review the latest copy."}
+   const result=cloudChoice?.kind==="guest"?await auth.createProgress(data,userId):await auth.saveProgress(data,userId);
+   if(generation!==sessionGeneration)return;
+   if(result.conflict){await auth.loadProgress(userId);cloudSyncEnabled=false;cloudChoice={kind:"both"};cloudMessage="Account progress changed during sync. Choose again to review the latest copy."}
    else{cloudChoice=null;cloudSyncEnabled=true;cloudMessage="This device’s progress is now synced to your account."}
   }
- }catch{cloudSyncEnabled=false;cloudMessage="Could not update account progress. Your device copy is safe; retry after checking the connection."}
+ }catch{if(generation===sessionGeneration){cloudSyncEnabled=false;cloudMessage="Could not update account progress. Your device copy is safe. Check the connection and retry."}}
  finally{authActionBusy=false;render(false)}
 }
 const activeMap={learn:"path lesson learn test",practice:"practice quiz similar review assessment assess set",games:"games game district boss final",companies:"companies mock",progress:"progress profile focus",settings:"settings",login:"login",interview:"interview"};
@@ -638,10 +686,70 @@ function routeBody(route,id,params){
  default:return home();
  }
 }
-let gameStart;
+let gameStart,unmountWarriors;
+function showWarriors(){
+ activeLastInteraction=0;
+ if(authActionBusy){
+  root.innerHTML='<p role="status">Finishing account changes before opening Knowledge Warriors…</p>';
+  return;
+ }
+ if(analytics.pauseFocus(data))save();
+ root.style.paddingLeft="0";
+ root.innerHTML='<div id="warning" role="alert" '+(store.blocked?'':'hidden')+'>Storage unavailable. Changes are temporary.</div><div id="warriors" role="main" tabindex="-1"></div>';
+ root.removeAttribute("inert");
+ root.removeAttribute("aria-busy");
+ completeStartup();
+ const host=root.querySelector("#warriors");
+ host.focus();
+ window.scrollTo(0,0);
+ const owner=data;
+ const active=()=>owner===data&&host.isConnected;
+ function saveCampaign(){
+  // An account campaign is a separate save. Never import over an active campaign.
+  if(cloudChoice?.kind==="guest"){
+   cloudChoice=null;
+   cloudSyncEnabled=true;
+   cloudMessage="Guest progress stays separate from this account campaign.";
+  }
+  save();
+ }
+ try{
+  unmountWarriors=window.Warriors.mount(host,{
+   poolFor,esc,name:name(),data:data.warriors||null,
+   get missed(){
+    return missed().filter(q=>!data.warriorReviews[q.id]).map(q=>q.id);
+   },
+   tasks:{lesson:lessons.some(complete),practice:Object.values(data.answers).filter(i=>i>=0).length>=5,
+    review:data.history.some(h=>h.title==="Review"&&h.score>0),code:poolFor("python").some(correct),challenge:Object.keys(data.badges).length>0},
+   save(game){if(active()){data.warriors=store.cleanWarriors(game);saveCampaign()}},
+   answer(subject,id,right,seconds){
+    if(!active())return;
+    if(right&&Object.hasOwn(data.answers,id))data.warriorReviews[id]=true;
+    analytics.recordQuestion(data,subject,right,Date.now(),id);
+    if(!focusRunning()&&Number.isFinite(seconds)){
+     for(let remaining=Math.min(3600,Math.floor(seconds));remaining>0;remaining-=30)analytics.addActive(data,subject,remaining);
+    }
+    data.days[day()]=true;
+    saveCampaign();
+   },
+   finish(score,seconds){
+    if(!active())return;
+    analytics.recordEvent(data,"game_activity",null,{game:"warriors",score:Math.round(score)},Date.now(),Math.max(0,Math.min(86400,Math.floor(seconds||0))));
+    save();
+   }
+  });
+ }catch(error){
+  console.error(error);
+  host.innerHTML='<p role="alert">Could not load Knowledge Warriors. Reload to retry or <a href="#games">return to Games</a>.</p>';
+ }
+}
 function render(focus=true){
+ unmountWarriors?.();
+ unmountWarriors=null;
+ root.style.removeProperty("padding-left");
  clearInterval(timer);run=null;
  const [route,id,...params]=location.hash.slice(1).split("/");
+ if(route==="warriors"){showWarriors();return}
  if(route==="resume"){location.replace("#lesson/"+currentLesson().id);return}
  const active=Object.keys(activeMap).find(k=>activeMap[k].split(" ").includes(route))||"home";
  document.documentElement.dataset.theme=dataTheme();
@@ -705,8 +813,9 @@ root.addEventListener("submit",async e=>{
    await authRequest(async()=>{
     const res=await window.evaluatrixAuth.signUpEmail(email,password,fullName);
     if(res.session){
-     if(fullName.trim()&&!data.name){data.name=fullName.trim().slice(0,60);save()}
-     authMode="signin";authShowPassword=false;await loadAccountSession(res.session);cloudMessage=cloudChoice?cloudMessage:"Account created and signed in.";
+     await loadAccountSession(res.session);
+     if(fullName.trim()&&!data.name&&!cloudChoice){data.name=fullName.trim().slice(0,60);save()}
+     authMode="signin";authShowPassword=false;cloudMessage=cloudChoice?cloudMessage:"Account created and signed in.";
     }else{
      authMode="signin";authShowPassword=false;cloudMessage="Account created. Check "+authEmailDraft+" for your confirmation link before signing in.";
     }
@@ -752,7 +861,7 @@ root.addEventListener("submit",async e=>{
   if(confirmation!=="DELETE"){cloudMessage="Type DELETE to confirm account deletion.";render(false);return}
   if(!confirm("Permanently delete this Evaluatrix account and its cloud progress? The copy on this device will remain."))return;
   authActionBusy=true;cloudMessage="Deleting your account…";render(false);
-  try{await window.evaluatrixAuth.deleteAccount(confirmation);await window.evaluatrixAuth.clearLocalSession();cloudSession=null;cloudSyncEnabled=false;cloudChoice=null;cloudMessage="Your account and synced progress were deleted. This device’s copy remains."}
+  try{await window.evaluatrixAuth.deleteAccount(confirmation);await window.evaluatrixAuth.clearLocalSession();switchProfile(null);cloudMessage="Your account and synced progress were deleted. This device’s copy remains."}
   catch(error){cloudMessage="Could not delete the account. Check the connection and try again."}
   finally{authActionBusy=false;render(false)}
   return;
@@ -844,7 +953,7 @@ root.addEventListener("click",e=>{
  }
  if(has("account-google")){authRequest(async()=>{await window.evaluatrixAuth.signInGoogle();cloudMessage="Continue with Google, then return to Evaluatrix."});return}
  if(has("account-link-google")){authRequest(async()=>{await window.evaluatrixAuth.linkGoogle();cloudMessage="Continue with Google to link it to this account."});return}
- if(has("account-signout")){clearTimeout(cloudSaveTimer);authRequest(async()=>{if(cloudSyncEnabled){const saved=await window.evaluatrixAuth.saveProgress(data);if(saved.conflict)cloudMessage="A newer account copy exists. Your device copy is still safe."}await window.evaluatrixAuth.signOut();cloudSession=null;cloudSyncEnabled=false;cloudChoice=null;authMode="signin";authShowPassword=false;profileEditing=false;profileAvatarDraft=null;cloudMessage="Signed out. Your progress remains on this device.";if(location.hash!=="#login")location.hash="login"});return}
+ if(has("account-signout")){clearTimeout(cloudSaveTimer);authRequest(async()=>{if(cloudSyncEnabled){const saved=await window.evaluatrixAuth.saveProgress(data,cloudSession.user.id);if(saved.conflict)cloudMessage="A newer account copy exists. Your device copy is still safe."}await window.evaluatrixAuth.signOut();switchProfile(null);authMode="signin";authShowPassword=false;profileEditing=false;profileAvatarDraft=null;cloudMessage="Signed out. Your progress remains on this device.";if(location.hash!=="#login")location.hash="login"});return}
  if(has("cloud-choice")){chooseCloudCopy(b.dataset.cloudChoice);return}
  if(has("calendar-month")){
   const current=new Date().getFullYear()*12+new Date().getMonth();
@@ -956,18 +1065,20 @@ async function bootAccount(){
  render(false);
  auth.client.auth.onAuthStateChange((event,session)=>{
   if(event==="PASSWORD_RECOVERY"&&session){
-   setTimeout(()=>{cloudSession=session;authMode="recovery";authShowPassword=false;cloudMessage="Enter a new password to complete your reset.";if(location.hash!=="#login")location.hash="login";render(false)},0);
+   setTimeout(()=>{switchProfile(session);authMode="recovery";authShowPassword=false;cloudMessage="Enter a new password to complete your reset.";if(location.hash!=="#login")location.hash="login";render(false)},0);
    return;
   }
   if(event==="SIGNED_OUT"){
-   setTimeout(()=>{cloudSession=null;cloudSyncEnabled=false;cloudChoice=null;authMode="signin";authShowPassword=false;cloudMessage="Signed out. Your progress remains on this device.";render(false)},0);
+   setTimeout(()=>{switchProfile(null);authMode="signin";authShowPassword=false;cloudMessage="Signed out. Your progress remains on this device.";render(false)},0);
   }else if(accountBootDone&&(event==="SIGNED_IN"||event==="TOKEN_REFRESHED"||event==="USER_UPDATED")&&session){
    setTimeout(async()=>{
     const prevUserId=cloudSession?.user?.id;
-    if(prevUserId!==session.user?.id||!cloudSyncEnabled){
+    if(authActionBusy)return;
+    if(prevUserId!==session.user?.id){
      await loadAccountSession(session);
     }else{
      cloudSession=session;
+     return;
     }
     render(false);
    },0);

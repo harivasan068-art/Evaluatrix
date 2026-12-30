@@ -165,28 +165,33 @@
     revision=null;
     return true;
   }
-  async function loadProgress(){
-    if(!client)throw Error("Supabase is not configured.");
-    const {data,error}=await client.from("learner_progress").select("payload,revision,updated_at").maybeSingle();
+  async function verifyOwner(userId){
+    const session=await getSession();
+    if(!userId||session?.user?.id!==userId)throw Error("Sign in again before syncing progress.");
+  }
+  async function loadProgress(userId){
+    await verifyOwner(userId);
+    const {data,error}=await client.from("learner_progress").select("payload,revision,updated_at").eq("user_id",userId).maybeSingle();
     if(error)throw error;
+    await verifyOwner(userId);
     revision=data?Number(data.revision):0;
     return data?{payload:window.studyStore.validate(data.payload),revision,updatedAt:data.updated_at}:null;
   }
-  async function createProgress(payload){
-    if(!client)throw Error("Supabase is not configured.");
-    const session=await getSession();
-    if(!session?.user?.id)throw Error("Sign in again before syncing progress.");
-    const {data,error}=await client.from("learner_progress").insert({user_id:session.user.id,payload:window.studyStore.validate(payload),revision:1}).select("revision,updated_at").single();
+  async function createProgress(payload,userId){
+    await verifyOwner(userId);
+    const {data,error}=await client.from("learner_progress").insert({user_id:userId,payload:window.studyStore.validate(payload),revision:1}).select("revision,updated_at").single();
     if(error){if(error.code==="23505")return {conflict:true};throw error}
+    await verifyOwner(userId);
     revision=Number(data.revision);
     return {conflict:false,revision,updatedAt:data.updated_at};
   }
-  async function saveProgress(payload){
-    if(!client)throw Error("Supabase is not configured.");
-    if(!revision)return createProgress(payload);
+  async function saveProgress(payload,userId){
+    await verifyOwner(userId);
+    if(!revision)return createProgress(payload,userId);
     const next=revision+1;
-    const {data,error}=await client.from("learner_progress").update({payload:window.studyStore.validate(payload),revision:next,updated_at:new Date().toISOString()}).eq("revision",revision).select("revision,updated_at").maybeSingle();
+    const {data,error}=await client.from("learner_progress").update({payload:window.studyStore.validate(payload),revision:next,updated_at:new Date().toISOString()}).eq("user_id",userId).eq("revision",revision).select("revision,updated_at").maybeSingle();
     if(error)throw error;
+    await verifyOwner(userId);
     if(!data)return {conflict:true};
     revision=Number(data.revision);
     return {conflict:false,revision,updatedAt:data.updated_at};

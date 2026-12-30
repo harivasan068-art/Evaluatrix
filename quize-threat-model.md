@@ -123,6 +123,13 @@ flowchart TD
 | `supabase-config.js` | Public project settings must not receive a service role key. | TM-002 |
 | `package.json`, `package-lock.json`, `supabase-runtime-entry.js` | Dependency/build inputs become executable same-origin browser code. | TM-005 |
 
+## Knowledge Warriors integration review
+
+- The game receives the learner's game state, question pools, task eligibility and activity callbacks from `showWarriors` in `study.js`. Game outcomes and virtual currency are computed on the client. They cannot establish identity, certification or entitlement to real-world rewards. A user with browser storage access can edit their own results.
+- `storage.js` validates game fields, IDs, history and subject counters on import and load. It partitions local records and backups by authenticated user ID. The legacy device record stays under the guest key because historical copies lack reliable owner identifiers. A shared browser or same-origin script can still access local data, including backups after sign-out. Use separate browser profiles for private study.
+- Guest transfer requires an explicit action into an empty account and uses insertion only. Starting a separate account campaign removes this option. User changes invalidate pending local callbacks. `accounts.js` checks the session owner and filters updates by ID and revision. Enforcement still depends on the existing database RLS policies.
+- Local tests in `warriors-storage.test.cjs` and `warriors-integration.test.cjs` use synthetic users. They cover ownership changes, stale revisions, guest import, session refresh, active learning records and malformed saves. They do not verify a hosted project, simultaneous browser tabs or compromised devices.
+
 ## Notes on use
 
 - The static app and synthetic account tests were checked locally. The pgTAP test, Edge Function deployment/runtime, OAuth, SMS delivery, RLS behavior in a live project, and host headers were not verified because the Supabase project and deployment do not yet exist.

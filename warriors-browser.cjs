@@ -1,0 +1,67 @@
+﻿const assert=require('node:assert/strict')
+const {chromium}=require(process.env.PLAYWRIGHT_PATH||"E:/AgentTools/web-qa-20261222/node_modules/playwright")
+const url=process.env.GAME_URL||require('node:url').pathToFileURL(__dirname+'/index.html').href
+;(async()=>{
+ const browser=await chromium.launch({channel:'chrome'})
+ try{
+ const p=await browser.newPage()
+ p.setDefaultTimeout(6000)
+ const errors=[]
+ p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
+ p.on('console',e=>{if(e.type()==='error')errors.push(e.text())})
+ p.on('requestfailed',r=>errors.push(r.url()))
+ await p.route('https://**',r=>r.abort())
+ await p.goto(url+'#games')
+ await p.waitForSelector('#academy:not([inert])')
+ await p.evaluate(()=>{
+  const old=Warriors.mount
+  Warriors.mount=(root,api)=>{window.gameApi=api;return old(root,api)}
+ })
+ const click=id=>p.locator('[data-w="'+id+'"]').first().click()
+ await p.locator('main a[href="#warriors"]').click()
+ await click('settings')
+ await p.locator('[name=quality]').selectOption('low')
+ await p.locator('[name=reduced]').check()
+ await click('resume')
+ await click('hero-0')
+ await click('map')
+ await click('region-0')
+ await click('play-0')
+ for(const win of [false,true]){
+  if(win)await click('play')
+  for(let n=0;n<20;n++){
+   const [answer,label]=await p.evaluate(()=>{
+    const q=gameApi.poolFor('quant').find(q=>q.prompt===document.querySelector('.w-question h2').textContent)
+    return q?[q.correct,String(q.options[q.correct])]:[0,'True']
+   })
+   if(await p.locator('.w-options input').count()){
+    await p.locator('.w-options input').fill(win?label:'-999999')
+    await p.locator('.w-options button').click()
+   }else
+   await click('answer-'+(win?answer:answer?0:1))
+   await p.waitForSelector('.w-options [role=status] p')
+   await click('next')
+   if(await p.locator('.w-menu').count())break
+  }
+  assert.equal(await p.locator('.w-menu h1').textContent(),win?'Victory':'Defeat')
+ }
+ await click('menu')
+ assert.ok(await p.locator('[data-w=play-1]').isEnabled())
+ await click('play-5')
+ assert.ok(await p.locator('.w-stage canvas').count())
+ await click('settings')
+ await click('exit')
+ await click('shop')
+ await click('buy-6')
+ const g=await p.evaluate(()=>studyStore.read().warriors)
+ assert.equal(g.potions,1)
+ assert.equal(g.history.length,2)
+ assert.equal(g.stars['0.0'],3)
+ assert.equal(g.mastery.quant[1],g.answers.length)
+ await p.reload()
+ await p.waitForSelector('#academy:not([inert]) canvas')
+ assert.deepEqual(await p.evaluate(()=>studyStore.read().warriors),g)
+ assert.deepEqual(errors,[])
+ console.log('Warriors browser pass')
+ }finally{await browser.close()}
+})()
