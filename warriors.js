@@ -44,7 +44,7 @@ let arenaLoad
 function loadArena(){
  if(!arenaLoad)arenaLoad=new Promise((resolve,reject)=>{
   const script=document.createElement("script")
-  script.src="arena.js"
+  script.src="arena.js?v=2"
   script.onload=resolve
   script.onerror=()=>{arenaLoad=null;reject()}
   document.head.append(script)

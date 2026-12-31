@@ -8,9 +8,7 @@ The original character designs in `model.mjs` use hard-surface armour
 with rigid weights and named bones. Models 0–5 are heroes. Models 6–10
 are opponents for the five worlds. `motion.js` drives those bones at
 runtime. The GLBs contain the rig and mesh, with no baked clips.
-The scene uses original procedural scenery, vertex colours and flat
-shading without external textures. Three.js, GLTFLoader, GLTFExporter
-and the geometry utilities are covered by the adjacent MIT license.
+The scene uses original procedural architecture (`environment.js`), offline tileable PBR `CanvasTexture`/`DataTexture` sets (`textures.js`: stone masonry, radial rune sanctum floor, hammered armor and soft contact shadows), Image-Based Lighting (`RoomEnvironment` + `PMREMGenerator`), real-time planar floor reflections (`Reflector` beneath a semi-transparent PBR rune circle on medium/high quality), volumetric GLSL god-ray shafts with drifting bokeh motes, selective HDR emissive bloom (`EffectComposer` + `UnrealBloomPass`), and per-kingdom cinematic color grading (`postfx.js`: split toning, ACES Filmic tone mapping, vignette and dither). Zero external textures or network assets are required. Three.js, GLTFLoader, GLTFExporter, Reflector, post-processing passes and geometry utilities are covered by the adjacent MIT license.
 
 `scene.js` requests just the visible models over HTTP. Local file pages
 generate equivalent rigs in memory. A missing model falls back to this
